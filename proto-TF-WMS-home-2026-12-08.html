@@ -852,7 +852,7 @@ app.component('trend-chart', {
     return { quicks, q, range, setQuick, onPick, disabledDate, shortcuts, metrics, sel, toggle, hov, hy, cur, curs, yTicks, pathOf, xLabels, dates, fdates, prevTxt, xs, ys, move, nf };
   },  template:`
   <div>
-    <div class="ch"><h3>单量概览</h3><el-tooltip placement="top" content="WMS 中成功创建且未取消的单据量"><span class="qm" style="margin-left:-4px">?</span></el-tooltip><!-- 第 478 条 -->
+    <div class="ch"><h3>单量概览</h3><el-tooltip placement="top" content="在系统中成功创建且未取消的单据量"><span class="qm" style="margin-left:-4px">?</span></el-tooltip><!-- 第 478 条 -->
       <div class="tr-rng">
         <span v-for="n in quicks" :key="n" class="tr-q" :class="{on:q===n}" role="button" @click="setQuick(n)">近{{n}}天</span>
         <el-date-picker v-model="range" type="daterange" range-separator="to" start-placeholder="开始日期" end-placeholder="结束日期" format="DD-MM-YYYY" :clearable="false" :disabled-date="disabledDate" :shortcuts="shortcuts" @change="onPick" style="width:260px"></el-date-picker>
