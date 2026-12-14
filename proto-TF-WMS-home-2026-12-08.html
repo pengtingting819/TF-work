@@ -1,0 +1,891 @@
+<!-- ╔══════════════════════════════════════════════════════════════════════╗
+     首页 · UI 改版 · 原型（多样式对比）
+     参考：现有 TF WMS 首页截图（2026-11-12 用户提供）
+     需求：文案与数据全部沿用现有首页，只重做视觉样式与布局。
+     2026-11-24 定稿：只保留 A 现代卡片，其余样式与切换栏已删除。
+     ╚══════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>首页 UI 改版 · 原型</title>
+<script src="https://unpkg.com/vue@3.4.21/dist/vue.global.prod.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/element-plus@2.4.4/dist/index.css">
+<script src="https://unpkg.com/element-plus@2.4.4/dist/index.full.min.js"></script>
+<script src="https://unpkg.com/element-plus@2.4.4/dist/locale/zh-cn.min.js"></script>
+<style>
+  :root{
+    --el-color-primary:#3363ff; --el-color-primary-light-3:#7092ff; --el-color-primary-light-5:#99b1ff;
+    --el-color-primary-light-7:#c2d0ff; --el-color-primary-light-8:#d6e0ff; --el-color-primary-light-9:#ebefff; --el-color-primary-dark-2:#294fcc;
+  }
+  /* ── 主题变量（A 为默认） ── */
+  .app{
+    --pri:#3363ff; --pri-bg:#eef2ff; --teal:#14c9c9; --red:#f53f3f; --red-bg:#fff4f3; --red-hover:#ffeceb; --green:#00b42a;
+    --t1:#1d2129; --t2:#4e5969; --t3:#86909c; --line:#e5e6eb; --bg:#f4f6fa; --card:#fff; --cardb:#eef0f4;
+    --hover:#f5f7ff; --soft:#f7f8fa; --top-bg:#0f1b3d; --top-t:#c6cfe4; --top-on:#fff; --tabs-bg:#fff; --radius:12px;
+  }
+  html,body{height:100%;margin:0;overflow:hidden;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;}
+  [v-cloak]{display:none;}
+  .app{height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--t1);}
+  a{color:inherit;text-decoration:none;}
+
+  /* 顶栏 */
+  .top{height:52px;flex:none;background:var(--top-bg);display:flex;align-items:center;padding:0 20px;color:var(--top-on);}
+  .logo{font-weight:800;font-size:20px;font-style:italic;margin-right:28px;letter-spacing:.5px;}
+  .menu{display:flex;height:100%;gap:2px;}
+  .menu .mi{position:relative;padding:0 14px;display:flex;align-items:center;color:var(--top-t);cursor:pointer;}
+  .menu .mi:hover{color:var(--top-on);}
+  .menu .mi.on{color:var(--top-on);font-weight:600;}
+  .menu .mi.on::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--pri);}
+  .tr{margin-left:auto;display:flex;align-items:center;gap:18px;color:var(--top-t);}
+  .bell{position:relative;cursor:pointer;display:flex;}
+  .bell i{position:absolute;top:-2px;right:-3px;width:7px;height:7px;border-radius:50%;background:var(--red);}
+  .user{display:flex;align-items:center;gap:8px;cursor:pointer;}
+  .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#ffb37b,#d9774b);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;}
+
+  /* 页签栏 + 样式切换 */
+  .tabs{height:40px;flex:none;background:var(--tabs-bg);display:flex;align-items:center;gap:6px;padding:0 16px;border-bottom:1px solid var(--line);}
+  .tabs .tb{height:28px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:6px;color:var(--t2);cursor:pointer;font-size:13px;}
+  .tabs .tb:hover{background:var(--hover);}
+  .tabs .tb.on{background:var(--pri-bg);color:var(--pri);font-weight:600;}
+  .tabs .x{font-size:11px;color:var(--t3);}
+
+  /* 首页通用 */
+  .home{flex:1;min-height:0;overflow:auto;padding:16px 20px 24px;}
+  .bar{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+  .bar .el-select{width:220px;}
+  .bar .upd{margin-left:auto;color:var(--t3);font-size:13px;display:flex;align-items:center;gap:8px;}
+  .bar .upd b{color:var(--t2);font-weight:500;font-variant-numeric:tabular-nums;}
+  .refresh{cursor:pointer;color:var(--pri);display:flex;}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start;}
+  .col{display:flex;flex-direction:column;gap:16px;min-width:0;}
+  .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2.2fr);gap:16px;}
+  .row3 > .card{display:flex;flex-direction:column;}
+
+  .card{background:var(--card);border-radius:var(--radius);padding:16px 20px 18px;box-shadow:0 1px 2px rgba(16,24,40,.04);border:1px solid var(--cardb);box-sizing:border-box;}
+  .ch{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .ch h3{margin:0;font-size:16px;font-weight:600;}
+  .ch .bar4{width:4px;height:16px;border-radius:2px;background:var(--pri);}
+  .ch .more{margin-left:auto;font-size:12px;color:var(--t3);cursor:pointer;}
+
+  .sec{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0;}
+  .sec-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-bottom:6px;}
+  .tag{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-size:12px;font-weight:700;}
+  .tag.in{background:#e8f7ff;color:#0f8fd6;}
+  .tag.out{background:var(--pri-bg);color:var(--pri);}
+
+  .flow{display:flex;align-items:stretch;}
+  .flow .st{flex:1;min-width:0;}
+  .flow .ar{flex:none;width:22px;display:flex;align-items:center;justify-content:center;color:#c9cdd4;font-size:20px;}
+  .flow.v{flex-direction:column;}
+  .flow.v .ar{width:auto;height:14px;transform:rotate(90deg);font-size:18px;}
+
+  .m{display:block;border-radius:8px;padding:7px 12px;cursor:pointer;transition:background .15s;}
+  .m:hover{background:var(--hover);}
+  .m .k{font-size:13px;color:var(--t2);white-space:nowrap;}
+  .m .v{font-size:22px;font-weight:700;line-height:30px;margin-top:2px;font-variant-numeric:tabular-nums;color:var(--t1);}
+  .m:hover .v{color:var(--pri);}
+  .m.bad .v{color:var(--red);}
+  .m.bad:hover{background:var(--red-hover);}
+  .m.big .v{font-size:26px;line-height:34px;}
+
+  .outwrap{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 4px;}
+  .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 4px;}
+  .grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px 4px;}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 4px;}
+  .alarm{background:var(--red-bg);border-radius:8px;padding:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 4px;align-content:start;}
+  .dfrow{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;}
+  .b2bcol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;}
+  .b2bout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;}
+
+  .mini .list{display:flex;flex-direction:column;gap:2px;}
+  .mini .m{display:flex;align-items:center;justify-content:space-between;}
+  .mini .m .v{margin:0;font-size:20px;}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:8px;vertical-align:middle;}
+
+  /* 库存图 */
+  .chart{flex:1;display:flex;flex-direction:column;justify-content:center;padding:4px 4px 0;}
+  .plot{position:relative;}
+  .crow{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;margin-bottom:10px;}
+  .crow .lb{font-size:13px;color:var(--t2);text-align:right;}
+  .bars{position:relative;display:flex;flex-direction:column;gap:5px;cursor:pointer;}
+  .bars .b{height:14px;border-radius:0 4px 4px 0;}
+  .bars:hover .b{opacity:.85;}
+  .b.av{background:var(--pri);} .b.lk{background:var(--teal);}
+  .axis{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;}
+  .ticks{position:relative;height:18px;border-top:1px solid var(--line);font-size:11px;color:var(--t3);}
+  .ticks span{position:absolute;top:4px;transform:translateX(-50%);}
+  .gridlines{position:absolute;inset:0 0 0 74px;pointer-events:none;}
+  .gridlines i{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line);}
+  .legend{display:flex;justify-content:center;gap:18px;font-size:12px;color:var(--t2);margin-top:8px;}
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .legend i{width:10px;height:10px;border-radius:2px;}
+  .tip b{font-weight:600;} .tip .r{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;}
+  .tip .r em{font-style:normal;margin-left:auto;padding-left:16px;font-weight:600;}
+
+  /* 第 464 条：出入库统计 */
+  /* 第 470 条：快捷按钮与日期框连成一个整体外框，选中蓝底白字，按钮间细竖线 */
+  .tr-rng{margin-left:auto;display:flex;align-items:stretch;height:32px;border:1px solid #dcdfe6;border-radius:6px;background:#fff;overflow:hidden;box-sizing:border-box;}
+  .tr-q{display:flex;align-items:center;padding:0 18px;font-size:13px;color:var(--t1);cursor:pointer;border-right:1px solid #dcdfe6;white-space:nowrap;}
+  .tr-q:hover{color:var(--pri);}
+  .tr-q.on{background:#fff;color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri);border-right-color:var(--pri);}   /* 第 474 条：选中改白底蓝字蓝边框 */
+  .tr-q:first-child.on{border-radius:5px 0 0 5px;}
+  .tr-rng .el-date-editor{--el-input-height:30px;height:30px;box-shadow:none !important;border-radius:0;}
+  .tr-rng .el-date-editor .el-range-separator{color:var(--t2);}
+  /* 第 465 条：指标卡样式——浅灰托盘里白卡，名称右侧 ? 图标，数值下只一行涨跌，选中卡顶部蓝条 + 阴影 */
+  .tr-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:18px;background:#f5f6f8;border-radius:8px;padding:8px;}
+  .tr-k{position:relative;background:#fff;border:1px solid #eef0f4;border-radius:6px;padding:12px 14px 10px;cursor:pointer;transition:box-shadow .15s;}
+  .tr-k:hover{box-shadow:0 2px 8px rgba(16,24,40,.08);}
+  .tr-k.on,.tr-k.on:hover{box-shadow:none;}   /* 第 469 条：选中卡不要投影，只留顶部蓝条 */
+  .tr-k.on::before{content:"";position:absolute;left:0;right:0;top:-1px;height:3px;border-radius:6px 6px 0 0;background:var(--c,var(--pri));}
+  .tr-k .k{display:flex;align-items:center;font-size:13px;color:var(--t1);}
+  .tr-k .q{margin-left:auto;width:14px;height:14px;border:1px solid #a9aeb8;border-radius:50%;font-size:10px;line-height:14px;text-align:center;color:#86909c;cursor:help;}
+  .tr-k .v{font-size:22px;font-weight:700;line-height:30px;margin-top:4px;font-variant-numeric:tabular-nums;color:var(--t1);}
+  .tr-k .c{font-size:12px;line-height:18px;font-variant-numeric:tabular-nums;}
+  .tr-k .c.up{color:var(--green);} .tr-k .c.dn{color:var(--red);}
+  .tr-k .c .hb{color:#909399;margin-right:6px;}
+  /* 第 654 条：数字悬浮浮层（白底、圆角、阴影，三行：名称：数值 / 对比 / 增长） */
+  .tr-k .vn{cursor:default;}
+  .el-popper.tr-vtip{border:none !important;border-radius:8px;box-shadow:0 6px 20px rgba(16,24,40,.12);padding:12px 16px;font-size:13px;line-height:26px;color:#4e5969;}
+  .tr-vtip .r1 b{color:#1d2129;font-weight:600;}
+  .tr-vtip .up{color:#00b42a;} .tr-vtip .dn{color:#f53f3f;}   /* 浮层挂在 body 下，取不到页面变量，写死与卡片相同的绿/红 */
+  .tr-unit{font-size:12px;color:var(--t3);margin-bottom:8px;}
+  .tr-plot{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:10px;}
+  .tr-y{position:relative;height:240px;font-size:12px;color:var(--t3);}
+  .tr-y span{position:absolute;right:0;transform:translateY(-50%);font-variant-numeric:tabular-nums;}
+  .tr-area{position:relative;height:240px;cursor:crosshair;}
+  .tr-area .gl{position:absolute;left:0;right:0;border-top:1px dashed var(--line);}
+  .tr-area .gl.b0{border-top-style:solid;}
+  .tr-area svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+  .tr-area .vl{position:absolute;top:0;bottom:0;border-left:1px dashed #a9aeb8;pointer-events:none;}
+  .tr-area .hl{position:absolute;left:0;right:0;border-top:1px dashed #a9aeb8;pointer-events:none;}
+  .tr-area .pt{position:absolute;width:8px;height:8px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;border:2px solid var(--c,var(--pri));pointer-events:none;}
+  .tr-area .tp{position:absolute;top:8px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px rgba(16,24,40,.12);padding:8px 12px;font-size:12px;white-space:nowrap;pointer-events:none;z-index:2;}
+  .tr-area .tp b{display:block;font-weight:600;margin-bottom:4px;color:var(--t1);}
+  .tr-area .tp em{font-style:normal;font-weight:600;margin-left:16px;font-variant-numeric:tabular-nums;}
+  .tr-x{position:relative;height:24px;font-size:12px;color:var(--t3);}
+  .tr-x span{position:absolute;top:6px;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .tr-lg{display:flex;justify-content:center;align-items:center;gap:6px;font-size:12px;color:var(--t2);margin-top:6px;}
+  .tr-lg i{width:14px;height:3px;border-radius:2px;background:var(--c,var(--pri));}
+  .tr-lg{gap:20px;} .tr-lg span{display:flex;align-items:center;gap:6px;}
+  /* 第 523 条：悬浮框照截图——白底圆角、日期加粗、空心彩色圆圈、名称深灰、数值加粗右对齐 */
+  .tr-area .tp{padding:10px 14px;border-radius:8px;border-color:#eef0f4;box-shadow:0 6px 16px rgba(16,24,40,.10);font-size:13px;}
+  .tr-area .tp b{font-size:13px;font-weight:700;color:#1d2129;margin-bottom:6px;}
+  .tr-area .tp-r{display:flex;align-items:center;gap:8px;line-height:26px;color:#4e5969;}
+  .tr-area .tp-r i{width:6px;height:6px;border-radius:50%;background:#fff;border:2px solid var(--c);}
+  .tr-area .tp-r em{margin-left:auto;padding-left:28px;color:#1d2129;font-weight:700;}
+  .tr-area .tp-r .hb{color:#909399;margin-left:16px;}
+  .tr-area .tp-r .pc{min-width:56px;text-align:right;margin-left:6px;font-variant-numeric:tabular-nums;}
+  .tr-area .tp-r .pc.up{color:var(--green);} .tr-area .tp-r .pc.dn{color:var(--red);}
+
+  /* 右栏 */
+  .contact .it{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;}
+  .contact .it:hover{background:var(--hover);color:var(--pri);}
+  .ic{width:30px;height:30px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;}
+  .ntabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:6px;}
+  .ntabs span{padding-bottom:10px;margin-bottom:-1px;font-size:15px;font-weight:600;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;}
+  .ntabs span.on{color:var(--pri);border-bottom-color:var(--pri);}
+  .ntabs .more{margin-left:auto;font-size:12px;font-weight:400;border:none !important;}
+  .msg .it{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px dashed var(--line);cursor:pointer;font-size:13px;}
+  .msg .it:last-child{border-bottom:none;}
+  .msg .it:hover .tt{color:var(--pri);}
+  .msg .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .msg .tm{font-size:11px;color:var(--t3);font-variant-numeric:tabular-nums;}
+  .msg .nd{width:6px;height:6px;border-radius:50%;background:var(--pri);flex:none;}
+  .msg .nd.read{background:var(--line);}
+  .dl{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;background:var(--soft);cursor:pointer;}
+  .dl:hover{background:var(--pri-bg);}
+  .dl .tx{flex:1;font-size:14px;font-weight:500;}
+  .dl .go{color:var(--t3);}
+
+  /* ═══ 样式A：分区去外框、改现有灰底；异常块去红底 ═══ */
+  .theme-a .sec{border:none;background:linear-gradient(180deg,#f5f6f8,#f9fafb);}
+  .theme-a .alarm{background:transparent;padding:0;}
+  .theme-a .sec-h .tag{display:none;}
+  .theme-a .mini .list{flex:1;background:linear-gradient(180deg,#f5f6f8,#f9fafb);border-radius:10px;padding:8px 6px;}
+  .theme-a .b2bcol .flow .ar{display:none;}
+  .theme-a .ch .bar4,.theme-a .mini .dot{display:none;}
+  .theme-a .m:hover,.theme-a .m.bad:hover{background:#fff;}
+
+  /* 右栏（新版） */
+  .rs{padding:18px 22px 20px;}
+  .rs-h{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--t1);margin-bottom:14px;}
+  .rs-more{margin-left:auto;font-size:13px;font-weight:400;color:var(--t3);cursor:pointer;}
+  .rs-more:hover{color:var(--pri);}
+  .rs-it{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--t1);cursor:pointer;padding:5px 0;}
+  .rs-it:hover{color:var(--pri);}
+  .rs-ic{width:26px;height:26px;border-radius:4px;background:var(--soft);color:var(--t1);display:flex;align-items:center;justify-content:center;flex:none;}
+  .rs-ic.big{width:32px;height:32px;}
+  .rs-help .rs-h{margin-bottom:8px;}
+  /* 第 496 条：右栏拉到和左栏一样高；消息中心、帮助中心两张卡变高填满，条数按可用高度自动增加 */
+  .rs-col{align-self:stretch;}
+  .rs-grow{flex:1 1 auto;}
+  .rs-fit .rs-grow{flex:none;}
+  .rs-hl{display:block;margin:0 -8px;padding:9px 8px;border-radius:6px;font-size:13px;line-height:20px;color:var(--t1);cursor:pointer;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rs-hl:hover{background:#f2f4fa;color:var(--pri);}
+  .rs-msg{padding:6px 0 10px;cursor:pointer;}
+  .rs-msg .t{font-size:13px;font-weight:600;color:var(--t1);display:flex;align-items:center;gap:8px;}
+  .rs-msg.read .t{color:var(--t3);font-weight:500;}
+  .rs-msg:hover .t{color:var(--pri);}
+  .rs-msg .new{background:#f53f3f;color:#fff;font-size:10px;font-weight:700;border-radius:3px;padding:1px 5px;letter-spacing:.5px;}
+  .rs-msg .mm{display:flex;align-items:center;gap:12px;margin-top:8px;}
+  .rs-msg .tag2{font-size:12px;color:var(--pri);background:var(--pri-bg);border-radius:3px;padding:2px 6px;}
+  .rs-msg .tm{font-family:Consolas,"SFMono-Regular",Menlo,monospace;font-size:12px;color:var(--t3);}
+  .rs-dl{display:flex;align-items:center;gap:16px;cursor:pointer;font-size:14px;font-weight:600;color:var(--t1);}
+  .rs-dl:hover .tx{color:var(--pri);}
+  /* 样式切换（原型对比用） */
+  .sty-sw{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t3);}
+  .sty-sw .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;}
+  .sty-sw .seg span{padding:3px 12px;cursor:pointer;color:var(--t2);font-size:12px;}
+  .sty-sw .seg span + span{border-left:1px solid var(--line);}
+  .sty-sw .seg span.on{background:var(--pri);color:#fff;}
+  /* ═══ 样式B：一件代发出库拆成 出库 / 库内 / 波次 三块 ═══ */
+  .outsplit{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr);gap:16px;}
+  .outsplit .sec{display:flex;flex-direction:column;}
+  .gcol3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:2px 4px;}
+  /* ═══ 样式E 布局（列宽由 setup 里 eLay 按“自定义”勾选结果算出，写在行内 style） ═══
+     顶部各数据列等宽：列宽 u；卡宽 = 列数×u + 卡内边距40 + 块数×块内边距28 + (块数-1)×块间距16 (+出库3列的列间距8) */
+  /* 第 311 条：改为自动换行的弹性排布——每张卡按“数据列数”伸缩（同一排内各数据列等宽），上排有空位时下排卡片自动补上去 */
+  .col.e-col{display:flex;flex-direction:row;flex-wrap:wrap;gap:16px;align-items:stretch;}
+  .col.e-col > .row3{display:contents;}
+  .col.e-col .card{display:flex;flex-direction:column;min-width:0;box-sizing:border-box;}
+  .col.e-col .card > .dfrow,.col.e-col .card > .b2bcol{flex:1;}
+  .col.e-col .b2bcol .sec{display:flex;flex-direction:column;}
+  .col.e-col .b2bcol .grid3,.col.e-col .b2bcol .grid4{grid-template-columns:minmax(0,1fr);}
+  .row3.e2 > .card{display:flex;flex-direction:column;}
+  .row3.e2 .mini .m{display:block;}
+  .row3.e2 .mini .m .k,.row3.e2 .mini .m .v{display:block;}
+  .row3.e2 .mini .m .v{margin-top:2px;font-size:22px;}
+  /* 样式E 库存图高度自适应：图区撑满卡片，两行各占一半、纵向网格线贯通，柱子加粗到 22px */
+  .sty-e .row3 .chart{justify-content:stretch;}
+  .sty-e .row3 .plot{flex:1;display:flex;flex-direction:column;padding:6px 0;}
+  .sty-e .row3 .crow{flex:1;margin-bottom:0;align-items:center;}
+  .sty-e .row3 .crow .bars{gap:6px;}
+  .sty-e .row3 .crow .bars .b{height:22px;}
+  /* 样式E 间距加宽：各数据格上下间距统一 16px（入库箭头占位同为 16px） */
+  .sty-e .gcol3,.sty-e .gcol1,.sty-e .b2bcol .grid3,.sty-e .b2bcol .grid4{row-gap:16px;}
+  .sty-e .mini .list{gap:16px;}
+  .sty-e .flow.v .ar{height:16px;}
+  .sty-e .flow.v.e-in{row-gap:16px;}
+  /* 第 668～670 条：挂起卡视角切换 + 员工挂起浮层（浮层挂在 body 上，颜色写死） */
+  .card.hang .ch{display:flex;align-items:center;}
+  .hang-sw{margin-left:auto;}
+  .m .k .k-qm{margin-left:4px;vertical-align:-2px;}  /* 第 677、678 条 */
+  .m .v.sub-v{display:inline-block;}  /* 第 680、681 条：悬浮区只覆盖数字 */
+  .hang-pop.sub-pop .hp-r{border-bottom:none;border-radius:6px;}  /* 第 684 条：细分浮层去掉横向分割线 */
+  /* ═══ 第 694 条：细分浮层定用“标题卡”样式：顶部 名称 + 总数 + 按状态分布，行带色点和箭头 ═══ */
+  .hang-pop .sp-list .hp-r{justify-content:flex-start;gap:10px;transition:background .15s;}
+  .hang-pop .nm{flex:1;min-width:0;}
+  .hang-pop .num{font-weight:600;color:#1d2129;font-variant-numeric:tabular-nums;}
+  .hang-pop .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;}
+  .hang-pop .go{display:inline-flex;flex:none;color:#c9cdd4;transition:transform .15s,color .15s;}  /* 第 695 条：箭头加大，改 16px 线条图标 */
+  .hang-pop .sp-hd{display:flex;align-items:baseline;gap:8px;padding:2px 12px 12px;margin-bottom:6px;border-bottom:1px solid #f2f3f5;}
+  .hang-pop .sp-hd .t{font-size:13px;color:#4e5969;}
+  .hang-pop .sp-hd b{font-size:22px;line-height:28px;font-weight:700;color:#1d2129;font-variant-numeric:tabular-nums;}
+  .hang-pop .sp-hd em{margin-left:auto;font-style:normal;font-size:12px;color:#86909c;}
+  .hang-pop .sp-list .hp-r:hover{background:#f2f5ff;}
+  .hang-pop .sp-list .hp-r:hover .go{color:#3363ff;transform:translateX(3px);}
+  .row3.e2 .hang .m .v{display:inline-block;}
+  .el-popper.hang-pop{border:none !important;border-radius:8px;box-shadow:0 6px 20px rgba(16,24,40,.12);padding:12px !important;}
+  /* 第 671 条：字号、高度按现有系统表格（system-design-spec §4.3）：表头 40px·#f7f8fa·#909399·14px/600；行 40px·#333·14px·下边框 #ebeef5；单元格左右 12px */
+  .hang-pop .hp-h,.hang-pop .hp-r{display:flex;align-items:center;justify-content:space-between;gap:16px;height:40px;box-sizing:border-box;padding:0 12px;font-size:14px;line-height:23px;border-bottom:1px solid #ebeef5;}
+  .hang-pop .hp-h{background:#f7f8fa;color:#909399;font-weight:600;}
+  .hang-pop .hp-r{color:#333;cursor:pointer;}
+  .hang-pop .hp-r:last-child{border-bottom:none;}
+  .hang-pop .hp-r span:last-child{font-variant-numeric:tabular-nums;}
+  .hang-pop .hp-r:hover{background:#f5f7fa;color:#3363ff;}  /* 第 666 条：去箭头后用 16px 间距，与出库各格一致 */
+  /* 样式E 悬浮：不换底色，数字变蓝 + 下划线（红色异常数字也变蓝） */
+  .sty-e .m:hover,.sty-e .m.bad:hover{background:transparent;}
+  .sty-e .m:hover .v{color:var(--pri);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;}
+  .sty-e .m.bad:hover .v{color:var(--red);}  /* 红色异常数字悬浮保持红色，只加下划线 */  .gcol1{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;}
+  /* ═══ 样式C：第二排 B2B + 退货 + 商品数量 + 财务；一件代发入库去掉箭头 ═══ */
+  .gcol2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:2px 4px;}
+  .c-row2{display:grid;grid-template-columns:minmax(0,2.9fr) repeat(3,minmax(0,1fr));gap:16px;}
+  .c-row2 > .card{display:flex;flex-direction:column;}
+  .c-b2b{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:16px;}
+  .c-fill{flex:1;}
+  .sty-c .sec-in .flow.v .ar{display:none;}
+  .sty-c .sec-in .flow.v{gap:4px;}
+  /* ═══ 样式D：横条分组（颜色沿用现有系统：灰底、主色蓝竖线、异常红） ═══ */
+  .d-card{display:flex;flex-direction:column;gap:12px;}
+  .d-card .ch{margin-bottom:0;}
+  .d-row{display:grid;grid-template-columns:180px minmax(0,1fr);align-items:center;border-radius:10px;padding:14px 0;background:linear-gradient(180deg,#f5f6f8,#f9fafb);}
+  .d-lb{border-left:3px solid var(--pri);padding:6px 0 6px 22px;margin-left:12px;}
+  .d-t{font-size:18px;font-weight:600;color:var(--t1);}
+  .d-sub{font-size:12px;color:var(--t3);margin-top:2px;}
+  .d-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;padding-right:16px;}
+  .d-m .v{font-size:26px;line-height:34px;margin:0;}
+  .d-m .k{margin-top:2px;}
+  .theme-a .d-m:hover{background:#fff;}
+  /* 样式E 自定义按钮 + 弹窗（照用户截图：全选灰底行 / 一级灰底行加粗 / 二级左名右 6 列勾选 + 分隔线） */
+  /* 第 309 条：去掉底色和边框，只留图标 + 文字，悬浮变主色 */
+  /* 第 315 条：自定义待办入口——蓝色齿轮 + 文字，放在“更新时间”前 */
+  .e-cb-link{display:inline-flex;align-items:center;gap:6px;margin-right:24px;color:var(--t1);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;}  /* 第 317 条：改黑色 */
+  .e-cb-link:hover{color:var(--pri);}
+  /* 自定义弹窗：用户最早给的参考样式（第 279、280、283 条）——全选灰底行 / 一级灰底行加粗 / 二级左名右 6 列勾选 + 横向分割线
+     弹窗挂在 body 下（不在 .app 里），取不到 .app 的颜色变量，这里一律写死色值 */
+  .cfg{max-height:max(62vh, calc(100vh - 270px));overflow:auto;}  /* 第 512 条：1440×900 也一屏放下 */
+  .cfg-h{background:transparent;padding:6px 12px;margin-top:10px;}  /* 第 284 条：去掉灰底 */
+  .cfg-h:first-child{margin-top:0;}
+  .cfg-h .el-checkbox__label{font-weight:600;color:#1d2129;}
+  /* 第 285 条：每个一级分组连同勾选项用边框框起来；分组标题下一条线，框内最后一行不画线 */
+  .cfg-box{border:1px solid #e5e6eb;border-radius:6px;margin-top:12px;padding:0 16px;}
+  .cfg-box:first-child{margin-top:0;}
+  .cfg-box > .cfg-h{margin:0 -16px;padding:10px 16px;border-bottom:1px solid #e5e6eb;}
+  .cfg-box .cfg-row{margin-left:24px;}
+  .cfg-row{display:grid;grid-template-columns:210px minmax(0,1fr);align-items:center;margin-left:48px;padding:12px 0;border-bottom:1px solid #e5e6eb;}
+  .cfg-row:last-child{border-bottom:none;}
+  .cfg-items{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 16px;}
+  .cfg .el-checkbox__input.is-checked + .el-checkbox__label{color:#1d2129;}  /* 照参考图：勾上后文字不变蓝 */
+  .cfg-row .cfg-items .el-checkbox__label{font-weight:400;}  .cfg-ft{display:flex;align-items:center;}
+  .cfg-ft .sp{flex:1;}
+  /* 第 512 条：自定义待办事项弹窗样式优化——已选数量、压低行距与分组间距 */
+  .cfg-box > .cfg-h{display:grid;grid-template-columns:234px minmax(0,1fr) auto;align-items:center;padding:8px 16px;}
+  .cfg-box > .cfg-h:last-child{border-bottom:none;}
+  .cfg-h .cfg-items .el-checkbox__label{font-weight:400;color:#1d2129;}
+  .cfg-n{margin-left:16px;font-size:12px;color:#86909c;font-variant-numeric:tabular-nums;}
+  .cfg-box{margin-top:8px;}
+  .cfg-row{padding:8px 0;}
+  .cfg-items{gap:4px 16px;}
+  .cfg-tot{margin-left:16px;font-size:13px;color:#86909c;}
+  .cfg-tot b{color:var(--pri);font-weight:600;}
+  .qm{display:inline-flex;width:14px;height:14px;border-radius:50%;background:var(--t1);color:var(--card);font-size:10px;align-items:center;justify-content:center;font-weight:700;cursor:help;}
+
+</style>
+</head>
+<body>
+<div id="app" v-cloak><div class="app theme-a" :class="{'sty-c':sty==='C','sty-e':sty==='E'}">
+  <!-- 顶栏 -->
+  <div class="top">
+    <div class="logo">TF WMS</div>
+    <div class="menu"><div v-for="m in menus" :key="m" class="mi" :class="{on:m==='首页'}">{{m}}</div></div>
+    <div class="tr">
+      <span style="cursor:pointer">PT ▾</span>
+      <span class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><i></i></span>
+      <span class="user"><span class="avatar">P</span>pandahai</span>
+    </div>
+  </div>
+  <!-- 页签 -->
+  <div class="tabs">
+    <div v-for="(t,i) in tabs" :key="t" class="tb" :class="{on:i===0}">{{t}}<span v-if="i>0" class="x">✕</span></div>
+<!-- 第 525 条：去掉样式切换条，只保留样式 E -->
+    <!-- 第 672 条：演示视角切换放页面顶部（页签栏右端，原样式切换的位置） -->
+    <div class="sty-sw demo-sw">挂起演示视角：<el-radio-group v-model="role" size="small"><el-radio-button label="admin">管理员</el-radio-button><el-radio-button label="staff">员工</el-radio-button></el-radio-group></div>
+  </div>
+
+  <div class="home">
+    <div class="bar">
+      <el-select v-model="wh"><el-option label="通服圣保罗1号仓" value="sp1"/></el-select>
+      <div class="upd">
+        <!-- 第 315 条：蓝色齿轮 + 自定义待办，放在更新时间前 -->
+        <span v-if="sty==='E'" class="e-cb-link" role="button" @click="openCfg"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>自定义</span><!-- 第 518 条 -->
+        更新时间：<b>09-12-2025 12:00:16</b>
+        <span v-if="sty!=='E'" class="refresh" @click="msg('已刷新')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></span>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- ══════ 样式 A ══════ -->
+      <div class="col" :class="{'e-col':sty==='E'}">
+        <!-- ══════ 样式 D：横条分组（左侧竖线+组名，右侧 4 列 数字在上、名称在下） ══════ -->
+        <template v-if="sty==='D'">
+          <div class="card d-card">
+            <div class="ch"><h3>待办事项</h3><span class="more" @click="msg('已刷新')">刷新</span></div>
+            <div v-for="g in dRows" :key="g.t+g.sub" class="d-row">
+              <div class="d-lb"><div class="d-t">{{g.t}}</div><div v-if="g.sub" class="d-sub">{{g.sub}}</div></div>
+              <div class="d-items">
+                <a v-for="x in g.items" :key="x.k" class="m d-m" :class="{bad:x.bad}" @click="go((g.sub?g.sub+' · ':'')+g.t,x)"><div class="v">{{x.v}}</div><div class="k">{{x.k}}</div></a>
+              </div>
+            </div>
+          </div>
+          <div class="card"><div class="ch"><h3>库存</h3></div><stock-chart :stock="stock"></stock-chart></div>
+        </template>
+        <!-- ══════ 样式 E：按“自定义”勾选结果展示；B2B 在 E 里叫“备货中转” ══════ -->
+        <template v-else-if="sty==='E'">
+          <div v-if="eLay.aIn.length||eLay.aOut.length" class="card" :style="{flex:eLay.fA}">
+            <div class="ch"><h3>一件代发</h3></div>
+            <div class="dfrow" :style="{gridTemplateColumns:eLay.aCols}">
+              <div v-if="eLay.aIn.length" class="sec sec-in">
+                <div class="sec-h">入库</div>
+                <!-- 第 666 条：去掉流程小箭头；第 667 条：数字不再用 big(26px)，与其他数字统一 22px -->
+                <div class="flow v e-in">
+                  <div class="st" v-for="x in eLay.aIn" :key="x.k"><a class="m" role="button" @click="go('一件代发 · 入库',x)"><div class="k">{{x.k}}</div><div class="v">{{x.v}}</div></a></div>
+                </div>
+              </div>
+              <div v-if="eLay.aOut.length" class="sec sec-out">
+                <div class="sec-h">出库</div>
+                <!-- 第 677、678 条：异常单处理、异常单 标题后加问号，悬浮黑底说明 -->
+                <div class="gcol3" :style="{gridTemplateRows:eLay.aOutRows}"><a v-for="x in eLay.aOut" :key="x.k" class="m" role="button" :class="{bad:x.bad}" @click="go('一件代发 · 出库',x)"><div class="k">{{x.k}}<el-tooltip v-if="OUT_TIPS[x.k]" :content="OUT_TIPS[x.k]" placement="top" effect="dark"><span class="qm k-qm" @click.stop>?</span></el-tooltip></div>
+                  <!-- 第 680、681 条：待处理、待发货 数字悬浮列出细分状态及数量，点行跳转 -->
+                  <!-- 第 687 条：用户选定现有列表样式，已撤掉 B～E 备选 -->
+                  <!-- 第 694 条：浮层定用标题卡样式；第 695 条：箭头加大为 16px 线条图标 -->
+                  <el-popover v-if="OUT_SUBS[x.k]" placement="bottom-start" :width="280" trigger="hover" popper-class="hang-pop sub-pop" :show-arrow="false" :offset="6">
+                    <template #reference><div class="v sub-v">{{x.v}}</div></template>
+                    <div class="sp-hd"><span class="t">{{x.k}}</span><b>{{x.v}}</b><em>按状态分布</em></div>
+                    <div class="sp-list">
+                      <div class="hp-r" v-for="(s,i) in OUT_SUBS[x.k]" :key="s.k" role="button" :style="{'--c':PAL[i]}" @click="go('一件代发 · 出库 · '+x.k, s)">
+                        <i class="dot"></i><span class="nm">{{s.k}}</span><span class="num">{{s.v}}</span><i class="go"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></i>
+                      </div>
+                    </div>
+                  </el-popover>
+                  <div v-else class="v">{{x.v}}</div></a></div>
+              </div>            </div>
+          </div>
+          <div v-if="eLay.bIn.length||eLay.bOut.length" class="card" :style="{flex:eLay.fB}">
+            <div class="ch"><h3>备货中转</h3></div>
+            <div class="b2bcol" :style="{gridTemplateColumns:eLay.bCols}">
+              <div v-if="eLay.bIn.length" class="sec sec-in">
+                <div class="sec-h">入库</div>
+                <div class="grid3"><a v-for="x in eLay.bIn" :key="x.k" class="m" role="button" @click="go('备货中转 · 入库',x)"><div class="k">{{x.k}}</div><div class="v">{{x.v}}</div></a></div>
+              </div>
+              <div v-if="eLay.bOut.length" class="sec sec-out">
+                <div class="sec-h">出库</div>
+                <div class="grid4"><a v-for="x in eLay.bOut" :key="x.k" class="m" role="button" :class="{bad:x.bad}" @click="go('备货中转 · 出库',x)"><div class="k">{{x.k}}</div><div class="v">{{x.v}}</div></a></div>
+              </div>
+            </div>
+          </div>
+          <div class="row3 e2">
+            <div class="card mini" v-for="c in eLay.minis" :key="c.t" :style="{flex:eLay.fM}" :class="{hang:c.t==='挂起'}">
+              <div class="ch"><h3>{{c.t}}</h3></div><!-- 第 672 条：视角切换已移到页面顶部 -->
+              <div class="list"><template v-for="x in c.items" :key="x.k">
+                <!-- 第 669 条：管理员悬浮数字看各员工挂起数，点行进对应页面；第 670 条：员工只看自己的 -->
+                <a v-if="c.t==='挂起'" class="m" role="button" @click="goHangAll(x)"><span class="k">{{x.k}}</span>
+                  <el-popover v-if="role==='admin'" placement="bottom-start" :width="340" trigger="hover" popper-class="hang-pop" :show-arrow="false" :offset="6">
+                    <template #reference><span class="v">{{hangV(x)}}</span></template>
+                    <div class="hp-h"><span>员工账号</span><span>挂起数量</span></div>
+                    <div class="hp-r" v-for="e in HANG[x.k]" :key="e.a" role="button" @click="goHang(x,e)"><span>{{e.a}}【{{e.r}}】</span><span>{{e.n}}</span></div>
+                  </el-popover>
+                  <span v-else class="v">{{hangV(x)}}</span>
+                </a>
+                <a v-else class="m" role="button" :class="{bad:x.bad}" @click="go(c.t,x)"><span class="k">{{x.k}}</span><span class="v">{{x.v}}</span></a>
+              </template></div>
+            </div>
+            <div class="card" :style="{flex:eLay.fS}"><div class="ch"><h3>库存</h3></div><stock-chart :stock="stock"></stock-chart></div>
+          </div>
+          <!-- 第 464 条：出入库统计（指标卡 + 按日折线，点卡切换折线） -->
+          <div class="card trend" style="flex:1 1 100%"><trend-chart></trend-chart></div>
+        </template>
+        <template v-else>
+        <div class="card">
+          <div class="ch"><span class="bar4"></span><h3>一件代发</h3></div>
+          <div class="dfrow" style="grid-template-columns:calc((100% + 80px) / 6) minmax(0,1fr)">
+            <div class="sec sec-in">
+              <div class="sec-h"><span class="tag in">入</span>入库</div>
+              <div class="flow v">
+                <template v-for="(x,i) in df.in" :key="x.k">
+                  <div class="st"><a class="m big" @click="go('一件代发 · 入库',x)"><div class="k">{{x.k}}</div><div class="v">{{x.v}}</div></a></div>
+                  <div v-if="i<df.in.length-1" class="ar">›</div>
+                </template>
+              </div>
+            </div>
+            <div v-if="sty==='A'" class="sec sec-out">
+              <div class="sec-h"><span class="tag out">出</span>出库</div>
+              <div class="grid5">
+                <template v-for="x in aOut" :key="x.k"><div v-if="x.ph"></div><a v-else class="m" :class="{bad:x.bad}" @click="go('一件代发 · 出库',x)"><div class="k">{{x.k}}</div><div class="v">{{x.v}}</div></a></template>
+              </div>
+            </div>
+            <!-- 样式B：出库 / 库内 / 波次 三块（照 2026-11-25 用户截图） -->
+            <div v-else class="outsplit" :class="{e2:sty==='E'}">
+              <div v-for="g in (sty==='E'?eOut:bOut)":key="g.t" class="sec sec-out">
+                <div class="sec-h">{{g.t}}</div>
+                <div :class="g.items.length>4?'gcol3':'gcol1'">
+                  <a v-for="x in g.items" :key="x.k" class="m" :class="{bad:x.bad}" @click="go('一件代发 · '+g.t,x)"><div class="k">{{x.k}}</div><div class="v">{{x.v}}</div></a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══════ 样式 C：第二排 B2B + 退货 + 商品数量 + 财务 并排，库存单独一排 ══════ -->
+        <template v-if="sty==='C'">
+          <div class="c-row2">
+            <div class="card">
+              <div class="ch"><h3>B2B</h3></div>
+              <div class="c-b2b">
+                <div class="sec sec-in">
+                  <div class="sec-h">入库</div>
+                  <div class="gcol1"><a v-for="x in b2b.in" :key="x.k" class="m" @click="go('B2B · 入库',x)"><div class="k">{{x.k}}</div><div class="v">{{x.v}}</div></a></div>
+                </div>
+                <div class="sec sec-out">
+                  <div class="sec-h">出库</div>
+                  <div class="gcol2"><a v-for="x in fB2bOut" :key="x.k" class="m" :class="{bad:x.bad}" @click="go('B2B · 出库',x)"><div class="k">{{x.k}}</div><div class="v">{{x.v}}</div></a></div>
+                </div>
+              </div>
+            </div>
+            <div class="card" v-for="c in minis" :key="c.t">
+              <div class="ch"><h3>{{c.t}}</h3></div>
+              <div class="sec c-fill">
+                <div class="gcol1"><a v-for="x in c.items" :key="x.k" class="m" @click="go(c.t,x)"><div class="k">{{x.k}}</div><div class="v">{{x.v}}</div></a></div>
+              </div>
+            </div>
+          </div>
+          <div class="card"><div class="ch"><h3>库存</h3></div><stock-chart :stock="stock"></stock-chart></div>
+        </template>
+
+        <template v-else-if="sty!=='E'">
+        <div class="card">
+          <div class="ch"><span class="bar4"></span><h3>B2B</h3></div>
+          <div class="b2bcol" style="grid-template-columns:calc((100% * 3 - 24px) / 7) minmax(0,1fr)">
+            <div class="sec sec-in">
+              <div class="sec-h"><span class="tag in">入</span>入库</div>
+              <div class="grid3"><a v-for="x in b2b.in" :key="x.k" class="m" @click="go('B2B · 入库',x)"><div class="k">{{x.k}}</div><div class="v">{{x.v}}</div></a></div>
+            </div>
+            <div class="sec sec-out">
+              <div class="sec-h"><span class="tag out">出</span>出库</div>
+              <div class="grid4"><a v-for="x in fB2bOut" :key="x.k" class="m" :class="{bad:x.bad}" @click="go('B2B · 出库',x)"><div class="k">{{x.k}}</div><div class="v">{{x.v}}</div></a></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row3" :class="{e2:sty==='E'}">
+          <!-- 样式E：退货那一列放 退货 + 库内（一件代发），竖向排列 -->
+          <div v-if="sty==='E'" class="e-stack">
+            <div class="card mini" v-for="c in eStack" :key="c.t">
+              <div class="ch"><h3>{{c.t}}</h3></div>
+              <div class="list"><a v-for="x in c.items" :key="x.k" class="m" @click="go(c.t,x)"><span class="k">{{x.k}}</span><span class="v">{{x.v}}</span></a></div>
+            </div>
+          </div>
+          <div class="card mini" v-for="c in (sty==='E'?minis.filter(m=>m.t==='财务'):minis)" :key="c.t">
+            <div class="ch"><span class="bar4"></span><h3>{{c.t}}</h3></div>
+            <div class="list"><a v-for="x in c.items" :key="x.k" class="m" @click="go(c.t,x)"><span class="k"><i class="dot" :style="{background:x.c}"></i>{{x.k}}</span><span class="v">{{x.v}}</span></a></div>
+          </div>
+          <div class="card"><div class="ch"><span class="bar4"></span><h3>库存</h3></div><stock-chart :stock="stock"></stock-chart></div>
+        </div>
+        </template>
+        </template>
+      </div>
+
+      <!-- ══════ 右栏 ══════ -->
+      <div class="col rs-col" ref="rsCol">
+        <div class="card rs">
+          <div class="rs-h">联系我们</div>
+          <div class="rs-it"><span class="rs-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>feng@tfsoftware.com.br</div>
+          <div class="rs-it"><span class="rs-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19c0 1.5-2 2.5-5 2.5"/></svg></span>联系客服</div>
+        </div>
+        <div class="card rs rs-grow">
+          <div class="rs-h">消息中心<span class="rs-more">更多 ›</span></div>
+          <div class="rs-msg" v-for="(n,i) in msgs.slice(0,msgN)" :key="i" :class="{read:!n.isNew}">
+            <div class="t">{{n.t}}<span v-if="n.isNew" class="new">NEW</span></div>
+            <div class="mm"><span class="tag2">系统通知</span><span class="tm">{{n.tm}}</span></div>
+          </div>
+        </div>
+        <!-- 第 432 条：帮助中心（悬浮行浅灰蓝圆角底、文字变蓝） -->
+        <div class="card rs rs-help rs-grow">
+          <div class="rs-h">帮助中心<span class="rs-more">更多 ›</span></div>
+          <a v-for="(h,i) in helps.slice(0,helpN)" :key="i" class="rs-hl" role="button" @click="openHelp(h)">{{h}}</a>
+        </div>
+        <div class="card rs">
+          <div class="rs-h">下载PDA</div>
+          <div class="rs-dl"><span class="rs-ic big" style="color:#78c257"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18c0 .55.45 1 1 1h1v3.5a1.5 1.5 0 0 0 3 0V19h2v3.5a1.5 1.5 0 0 0 3 0V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8A1.5 1.5 0 0 0 2 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 3.5 8zm17 0A1.5 1.5 0 0 0 19 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 20.5 8zm-4.97-5.84 1.3-1.3a.5.5 0 0 0-.7-.7l-1.48 1.48A5.96 5.96 0 0 0 12 1c-.96 0-1.86.23-2.66.63L7.85.15a.5.5 0 0 0-.7.7l1.31 1.31A5.97 5.97 0 0 0 6 7h12c0-1.99-.97-3.750-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg></span><span class="tx">Andriod版扫码下载</span></div>
+        </div>
+        <div class="card rs">
+          <div class="rs-h">下载客户端<span class="qm">?</span></div>
+          <div class="rs-dl"><span class="rs-ic big"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#3363ff" d="M2 4h11v4H9.5v12h-4V8H2z"/><path fill="#3363ff" d="M14 4h8v4h-4v3h3.5v4H18v5h-4z"/></svg></span><span class="tx">立即下载</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 样式E：自定义待办事项弹窗（第 312、313 条：标题改名、去掉顶部全选） -->
+  <el-dialog v-model="cfgOpen" title="自定义待办事项" width="1100px" append-to-body>
+    <div class="cfg">
+      <div v-for="g in CFG" :key="g.t" class="cfg-box">
+        <div class="cfg-h"><el-checkbox :model-value="triState(keysOfG(g)).c" :indeterminate="triState(keysOfG(g)).i" @change="v=>setKeys(keysOfG(g),v)">{{g.t}}</el-checkbox>
+          <div v-if="g.subs.length===1&&g.subs[0].t===g.t" class="cfg-items"><el-checkbox v-for="x in g.subs[0].items" :key="x.k" :model-value="!!draft[g.t+'|'+g.t+'|'+x.k]" @change="v=>draft[g.t+'|'+g.t+'|'+x.k]=!!v">{{x.k}}</el-checkbox></div><span v-else></span>
+          </div><!-- 第 512 条：只有一个同名子分组时选项直接放在分组行；第 517 条去掉分组“已选 N/M” -->
+        <div v-for="s in (g.subs.length===1&&g.subs[0].t===g.t?[]:g.subs)" :key="g.t+s.t" class="cfg-row">
+          <div><el-checkbox :model-value="triState(keysOfS(g,s)).c" :indeterminate="triState(keysOfS(g,s)).i" @change="v=>setKeys(keysOfS(g,s),v)">{{s.t}}</el-checkbox></div>
+          <div class="cfg-items"><el-checkbox v-for="x in s.items" :key="x.k" :model-value="!!draft[g.t+'|'+s.t+'|'+x.k]" @change="v=>draft[g.t+'|'+s.t+'|'+x.k]=!!v">{{x.k}}</el-checkbox></div>
+        </div>
+      </div>
+    </div>    <template #footer>
+      <div class="cfg-ft"><el-button @click="resetCfg">恢复默认</el-button><!-- 第 516 条 --><span class="sp"></span><el-button @click="cfgOpen=false">取消</el-button><el-button type="primary" @click="applyCfg">确定</el-button></div>
+    </template>
+  </el-dialog>
+</div></div>
+
+<script>
+const { createApp, ref, computed, reactive } = Vue;
+const app = createApp({
+  setup(){
+    const kv = s => s.split(',').map(p => { const [k,v] = p.split(':'); return { k, v:+v }; });
+    const df  = { in:kv('运输中:169,待入库:59,入库中:131'),
+                  out:kv('待处理:97,待补货:102,待拣货:63,待发货:111,待拆箱:66,待打包:73,已发货:195,待下发:57,波次挂起:75,已取消:195,待移库:57,订单挂起:75'),
+                  bad:kv('异常:63,发货异常:73,异常单处理:75,截单:75,发货延迟:18') };
+    const b2b = { in:kv('运输中:116,待入库:83,入库中:156'), out:kv('待拣货:139,待发货:158'), bad:kv('异常:190,截单:19') };
+    const msg = t => ElementPlus.ElMessage.info(t);
+    /* 样式切换：?style=B 可直接打开 B */
+    const _q = (new URLSearchParams(location.search).get('style') || '').toUpperCase();
+    const sty = ref('E');   /* 第 525 条：只保留样式 E，?style= 参数不再切换 */
+    const setSty = s => { sty.value = s; };
+    const helps = ['新手入门：5 分钟完成基础设置','如何授权 Mercado Livre 店铺','订单为什么没有同步？','如何开具 NF-e 发票？','如何设置默认仓库？','如何授权 Shopee 店铺？','如何批量刊登商品？','平台商品如何与本地 SKU 配对？','如何设置物流渠道并申请运单号？','如何打印面单和拣货单？','波次下发怎么用？','如何处理退货订单？','如何查看产品销售报表？'];
+    const msgs = [{t:'买断申请待审核通知',tm:'09-11-2026 05:14:05',isNew:1},{t:'充值单创建通知',tm:'08-11-2026 23:18:20'},{t:'充值单审核通过通知',tm:'06-11-2026 03:43:01'},{t:'充值单审核通过通知',tm:'06-11-2026 03:42:29',isNew:1},{t:'入库单审核通过通知',tm:'05-11-2026 18:20:11'},{t:'出库单发货异常通知',tm:'05-11-2026 10:02:45',isNew:1},{t:'库存预警通知',tm:'04-11-2026 22:15:37'},{t:'退货入库完成通知',tm:'04-11-2026 09:41:02'},{t:'充值单创建通知',tm:'03-11-2026 16:08:59'},{t:'授信审核通过通知',tm:'03-11-2026 11:30:14'},{t:'盘点单待确认通知',tm:'02-11-2026 20:47:26'},{t:'买断申请待审核通知',tm:'02-11-2026 08:12:03'}];   // 第 496 条：示例消息补到 12 条，按可用高度展示
+    // 第 496 条：右栏下端对齐左栏；空出来的高度先按整条加消息、帮助文章，剩下的零头由两张卡平分拉高
+    const msgN = ref(4), helpN = ref(6), rsCol = ref(null);
+    const fitRs = async () => { const col = rsCol.value; if (!col) return;
+      msgN.value = 4; helpN.value = 6; col.classList.add('rs-fit'); await Vue.nextTick();   // 量的时候先不拉高，量出真实空位
+      const cards = col.children, last = cards[cards.length - 1];
+      let free = col.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
+      const mH = col.querySelector('.rs-msg').offsetHeight, hH = col.querySelector('.rs-hl').offsetHeight;
+      while (free > 0) { const canM = msgN.value < msgs.length && free >= mH, canH = helpN.value < helps.length && free >= hH;
+        if (!canM && !canH) break;
+        if (canM && (!canH || msgN.value * mH <= helpN.value * hH)) { msgN.value++; free -= mH; } else { helpN.value++; free -= hH; } }
+      await Vue.nextTick(); col.classList.remove('rs-fit'); };
+    Vue.onMounted(() => { fitRs(); window.addEventListener('resize', fitRs); new ResizeObserver(() => fitRs()).observe(document.querySelector('.layout > .col')); });
+    Vue.watch(sty, () => Vue.nextTick(fitRs));
+    /* 样式B：按截图分组，数字沿用本文件现有数据 */
+    const all = [...df.out, ...df.bad.map(x => ({...x, bad:1}))];
+    const pick = ks => ks.map(k => all.find(x => x.k === k));
+    const bOut = [
+      { t:'出库', items:pick(['待处理','待发货','已发货','已取消','待补货','订单挂起','截单','异常','发货异常','异常单处理','发货延迟']) },
+      { t:'库内', items:pick(['待拆箱','待移库']) },
+      { t:'波次', items:pick(['待下发','待拣货','待打包','波次挂起']) },
+    ];
+    /* 样式E：复刻B，去掉波次块，只留波次挂起并放在订单挂起正下方（第 439 条撤销第 433 条，恢复此做法） */
+    const eOut = [
+      { t:'出库', items:pick(['待处理','待发货','已发货','已取消','截单','发货延迟','发货异常','异常','异常单处理']) },  /* 第 692 条：异常排在异常单处理前 */  /* 第 679 条：发货延迟与异常单互换位置；第 689 条：去掉待补货 */
+    ];
+    /* 第 664 条：订单挂起、波次挂起移出一件代发·出库，单独成“挂起”卡（底部一排第一张） */
+    const eHang = pick(['订单挂起','波次挂起']);
+    /* 第 668～670 条：挂起演示视角。管理员看全部（= 各员工之和），悬浮数字列出各员工；员工只看自己（当前登录 ME） */
+    const role = ref('admin');
+    const ME = '123456@163.com';
+    const HANG = {
+      '订单挂起': [ {a:'123456@163.com',r:'拣货员',n:28}, {a:'lina_wh@163.com',r:'包装员',n:20}, {a:'zhangqiang@163.com',r:'复核员',n:17}, {a:'chenjie88@163.com',r:'仓管员',n:10} ],
+      '波次挂起': [ {a:'123456@163.com',r:'拣货员',n:30}, {a:'lina_wh@163.com',r:'包装员',n:22}, {a:'zhangqiang@163.com',r:'复核员',n:15}, {a:'chenjie88@163.com',r:'仓管员',n:8} ],
+    };
+    const hangV = x => role.value === 'admin' ? HANG[x.k].reduce((s,e) => s + e.n, 0) : (HANG[x.k].find(e => e.a === ME) || {n:0}).n;
+    const goHang = (x,e) => msg(`跳转：${x.k}列表（挂起人：${e.a}，${e.n} 单）`);
+    const goHangAll = x => role.value === 'admin' ? msg(`跳转：${x.k}列表（全部，${hangV(x)} 单）`) : goHang(x, HANG[x.k].find(e => e.a === ME));
+    const eKn = [{k:'待盘点',v:12}, ...pick(['待拆箱','待移库'])];  /* 第 676 条：库内最上面加待盘点 */
+    const eStack = [ {t:'退货', items:[{k:'待入库',v:20}]}, {t:'库内', items:eKn} ];
+    /* ═══ 样式E 自定义展示：勾选树（一级=卡片，二级=块，三级=数据项）═══ */
+    const CFG = [
+      { t:'一件代发', subs:[ {t:'入库', items:df.in}, {t:'出库', items:eOut[0].items} ] },
+      { t:'备货中转', subs:[ {t:'入库', items:b2b.in}, {t:'出库', items:[...b2b.out, ...b2b.bad.map(x=>({...x,bad:1}))]} ] },
+      { t:'挂起', subs:[ {t:'挂起', items:eHang} ] },
+      { t:'退货', subs:[ {t:'退货', items:[{k:'待入库',v:20},{k:'入库中',v:9}]} ] },  /* 第 675 条：待入库下方加入库中 */
+      { t:'库内', subs:[ {t:'库内', items:eKn} ] },
+      { t:'财务', subs:[ {t:'财务', items:[{k:'充值审核',v:698},{k:'授信审核',v:2},{k:'代金券审核',v:6},{k:'余额不足客户',v:2}]} ] },  /* 第 673 条：授信审核下方加代金券审核 */
+    ];
+    const keyOf = (g,s,x) => g.t+'|'+s.t+'|'+x.k;
+    const ALL_KEYS = CFG.flatMap(g => g.subs.flatMap(s => s.items.map(x => keyOf(g,s,x))));
+    const keysOfG = g => g.subs.flatMap(s => s.items.map(x => keyOf(g,s,x)));
+    const keysOfS = (g,s) => s.items.map(x => keyOf(g,s,x));
+    const LS = 'home-e-visible';
+    const loadVis = () => { try { const o = JSON.parse(localStorage.getItem(LS) || 'null'); if (o && typeof o === 'object') return o; } catch(e) {} return null; };
+    const fullVis = () => Object.fromEntries(ALL_KEYS.map(k => [k, true]));
+    const vis = reactive(Object.assign(fullVis(), loadVis() || {}));
+    const draft = reactive(fullVis());
+    const cfgOpen = ref(false);
+    const saveVis = () => { try { localStorage.setItem(LS, JSON.stringify(vis)); } catch(e) {} };
+    const openCfg = () => { Object.assign(draft, vis); cfgOpen.value = true; };
+    const triState = ks => { const n = ks.filter(k => draft[k]).length; return { c: n === ks.length && n > 0, i: n > 0 && n < ks.length, n, t: ks.length }; };
+    const setKeys = (ks, v) => ks.forEach(k => { draft[k] = !!v; });
+    const applyCfg = () => { Object.assign(vis, draft); saveVis(); cfgOpen.value = false; msg('待办事项已更新'); };
+    const resetCfg = () => { Object.assign(vis, fullVis()); Object.assign(draft, fullVis()); saveVis(); cfgOpen.value = false; msg('已恢复默认'); };
+    /* 按勾选结果算布局：顶部各数据列等宽（公式见 CSS 注释），底部 退货/库内/财务 + 库存 */
+    const eLay = computed(() => {
+      const on = (g,s) => CFG.find(c=>c.t===g).subs.find(x=>x.t===s).items.filter(x => vis[g+'|'+s+'|'+x.k]);
+      const aIn = on('一件代发','入库'), aOut = on('一件代发','出库'), bIn = on('备货中转','入库'), bOut = on('备货中转','出库');
+      const blkA = (aIn.length?1:0) + (aOut.length?1:0), blkB = (bIn.length?1:0) + (bOut.length?1:0);
+      const uA = (aIn.length?1:0) + (aOut.length?3:0), uB = blkB;
+      const cA = 40 + 28*blkA + 16*Math.max(blkA-1,0) + (aOut.length?8:0), cB = 40 + 28*blkB + 16*Math.max(blkB-1,0);
+      /* 弹性排布：flex = 列数 1 (列数×基准列宽 + 固定内边距)；基准列宽 U0 = (容器宽 - 248) / 6.5，
+         保证全显示时第一排正好放下 一件代发(4列)+备货中转(2列)，放不下第 7 列；同一排剩余空间按列数分，数据列等宽 */
+      const U0 = '(100% - 248px) / 6.5';
+      const fx = (n, c) => `${n} 1 calc(${n} * ${U0} + ${c}px)`;
+      const fA = fx(uA, cA), fB = fx(uB, cB), fM = fx(1, 40), fS = fx(2.2, 40);
+      /* 一件代发内部：入库 1 列，出库 3 列；单列宽 = (卡内宽 - 固定) / 列数 + 28 */
+      const colsA = [aIn.length?1:0, aOut.length?3:0].filter(Boolean);
+      const fixA = 28*blkA + 16*Math.max(blkA-1,0) + (aOut.length?8:0), nA = colsA.reduce((a,b)=>a+b,0);
+      const aCols = colsA.map(n => n===3 ? 'minmax(0,1fr)' : `calc((100% - ${fixA}px) / ${nA} + 28px)`).join(' ');
+      const bCols = blkB === 2 ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,1fr)';
+      const minis = ['挂起','退货','库内','财务'].map(t => ({ t, items: on(t,t) })).filter(c => c.items.length);
+      /* 第 691 条：出库每列固定 4 个，按列依次排，最后一列排不满下面留空（项数少于 4 时按实际行数） */
+      const aOutRows = `repeat(${Math.max(1, Math.min(4, aOut.length))},auto)`;
+      return { aIn, aOut, aOutRows, bIn, bOut, aCols, bCols, minis, fA, fB, fM, fS };
+    });
+    /* 样式D：每组一整行；出库正常状态在前、异常在后 */
+    const dRows = [
+      { t:'入库', sub:'一件代发', items:df.in },
+      { t:'出库', sub:'一件代发', items:pick(['待处理','待补货','待发货','订单挂起','已发货','已取消','截单','异常','发货异常','异常单处理','发货延迟']) },
+      { t:'库内', sub:'一件代发', items:pick(['待拆箱','待移库']) },
+      { t:'波次', sub:'一件代发', items:pick(['待下发','待拣货','待打包','波次挂起']) },
+      { t:'入库', sub:'B2B', items:b2b.in },
+      { t:'出库', sub:'B2B', items:[...b2b.out, ...b2b.bad.map(x => ({...x, bad:1}))] },
+      { t:'退货', sub:'', items:[{k:'待入库',v:20}] },
+      { t:'商品数量', sub:'', items:[{k:'启用',v:143},{k:'停用',v:195}] },
+      { t:'财务', sub:'', items:[{k:'充值审核',v:698},{k:'授信审核',v:2},{k:'余额不足客户',v:2,bad:1}] },
+    ];
+    const minis = [
+      {t:'退货', items:[{k:'待入库',v:20,c:'#ff7d00'}]},
+      {t:'商品数量', items:[{k:'启用',v:143,c:'#00b42a'},{k:'停用',v:195,c:'#c9cdd4'}]},
+      {t:'财务', items:[{k:'充值审核',v:698,c:'#3363ff'},{k:'授信审核',v:2,c:'#722ed1'},{k:'余额不足客户',v:2,c:'#f53f3f'}]},
+    ];
+    return {
+      menus:['首页','客户','商品','入库','出库','库内','物流','售后','财务','数据','设置'],
+      tabs:['首页','出库订单','入库订单','商品管理','申报价设置'],
+      // 样式A：出库 5 列等宽，每行 3 个常规状态 + 2 个红色异常类
+      // 第4列：异常单/异常单处理/发货延迟/发货异常；第5列：截单
+      aOut:(()=>{ const B=k=>({...df.bad.find(x=>x.k===k),bad:1}); const c4=['异常','异常单处理','发货延迟','发货异常'].map(B), c5=[B('截单')];
+        return [0,1,2,3].flatMap(i => [...df.out.slice(i*3,i*3+3), c4[i], c5[i] || {ph:1,k:'_'+i}]); })(),
+      fB2bOut:[...b2b.out, ...b2b.bad.map(x=>({...x,bad:1}))],
+      wh:ref('sp1'), sty, setSty, bOut, eOut, eKn, eStack, dRows,
+      role, HANG, hangV, goHang, goHangAll,
+      /* 第 680、681 条：细分状态演示数，合计 = 主数字（97 / 111） */
+      PAL: ['#3363ff','#16af78','#e6a23c','#8e5cf7','#f56c6c','#14c9c9'],  /* 第 694 条：标题卡各行色点 */
+      OUT_SUBS: {
+        '待处理': [ {k:'待下发',v:41}, {k:'已下发',v:34}, {k:'待补货',v:22} ],
+        '待发货': [ {k:'拣货中',v:30}, {k:'已拣货',v:24}, {k:'包装中',v:20}, {k:'已包装',v:24}, {k:'已挂起',v:13} ],  /* 第 688 条：去掉发货异常，原 10 单分到前 4 项，合计仍 111 */
+      },
+      OUT_TIPS: { '异常单处理':'作业过程中被标记异常、等待仓库人员处理的出库单数量', '异常':'来源于一件代发出库订单的“异常”状态。' },
+      CFG, ALL_KEYS, keysOfG, keysOfS, draft, cfgOpen, openCfg, triState, setKeys, applyCfg, resetCfg, eLay,
+      df, b2b,
+      stock:[{k:'商品库存',av:60,lk:28},{k:'箱库存',av:78,lk:72}],
+      minis,
+      helps,
+      openHelp: t => ElementPlus.ElMessage.info(`打开帮助文章：${t}`),
+      msgs, msgN, helpN, rsCol,
+      msg,
+      go(scope,x){ msg(`跳转：${scope} › ${x.k}（${x.v}）`); },
+    };
+  }
+});
+app.config.globalProperties.go = (scope,x) => ElementPlus.ElMessage.info(`跳转：${scope} › ${x.k}（${x.v}）`);
+app.component('stock-chart', {
+  props:['stock'],
+  setup(){ return { ticks:[0,20,40,60,80,100] }; },
+  template:`
+  <div class="chart"><div class="plot">
+    <div class="gridlines"><i v-for="t in ticks" :key="t" :style="{left:t+'%'}"></i></div>
+    <div v-for="s in stock" :key="s.k" class="crow">
+      <div class="lb">{{s.k}}</div>
+      <el-tooltip placement="top" effect="light">
+        <template #content>
+          <div class="tip"><b>{{s.k}}　{{s.av+s.lk}}</b>
+            <div class="r"><i class="dot" style="background:#3363ff;margin:0"></i>可用<em>{{s.av}}</em></div>
+            <div class="r"><i class="dot" style="background:#14c9c9;margin:0"></i>锁定<em>{{s.lk}}</em></div>
+          </div>
+        </template>
+        <div class="bars"><div class="b av" :style="{width:s.av+'%'}"></div><div class="b lk" :style="{width:s.lk+'%'}"></div></div>
+      </el-tooltip>
+    </div></div>
+    <div class="axis"><div></div><div class="ticks"><span v-for="t in ticks" :key="t" :style="{left:t+'%'}">{{t}}</span></div></div>
+    <div class="legend"><span><i style="background:var(--pri)"></i>可用</span><span><i style="background:var(--teal)"></i>锁定</span></div>
+  </div>`
+});
+// 第 464 条：出入库统计——每日单量（示例数据，按种子生成，刷新不变），指标卡显示所选时间段合计和对比前同样天数的涨跌
+// 第 466、467 条：标题右侧【近7天】【近15天】【近30天】快捷按钮 + 日期区间选择框，默认近7天；手动选日期后快捷按钮取消高亮
+app.component('trend-chart', {
+  setup(){
+    const POOL = 400, MAXSPAN = 180, end = (t => new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1))(new Date());   // 第 498 条：不能选当天，数据截至昨天（按打开当天实时算）；可选最近 180 天
+    const day0 = new Date(end); day0.setDate(end.getDate() - (POOL - 1));
+    const pad = n => String(n).padStart(2,'0');
+    const idxOf = d => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - day0) / 864e5);
+    const lbOf = i => { const d = new Date(day0); d.setDate(day0.getDate() + i); return `${pad(d.getDate())}-${pad(d.getMonth()+1)}`; };
+    const gen = (seed, base, amp) => { let s = seed; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+      // 第 656 条：加大起伏——周内高低（周一二高、周末低）+ 随机波动 + 约 1/10 的天数出现高峰
+      const WK = [-.55, .45, .35, .15, .05, -.1, -.45];   // 周日..周六
+      return Array.from({length:POOL}, (_,i) => { const d = new Date(day0); d.setDate(day0.getDate() + i);
+        let v = base + amp * (WK[d.getDay()] * 1.6 + (r() - .5) * 1.8 + .5 * Math.sin(i / 4.5));
+        if (r() < .1) v += amp * (1.2 + r());   // 偶发高峰（大促、集中到货）
+        return Math.max(Math.round(base * .15), Math.round(v)); }); };
+    const nf = n => n.toLocaleString('pt-BR');
+    const sum = a => a.reduce((x,y) => x + y, 0);
+    const base = [
+      // 第 658 条：5 项量级拉近、波动加大，同屏时每条线都看得出起伏
+      {k:'一件代发入库', seed:11, base:460, amp:190, c:'#3363ff'},
+      {k:'一件代发出库', seed:23, base:760, amp:260, c:'#16af78'},
+      {k:'备货中转入库', seed:37, base:280, amp:130, c:'#e6a23c'},
+      {k:'备货中转出库', seed:53, base:360, amp:150, c:'#f56c6c'},
+      {k:'退货入库',     seed:71, base:170, amp:90,  c:'#8e5cf7'},   // 第 473 条；c = 每张卡自己的颜色（第 484 条，第 485 条按用户截图取色）
+    ].map(m => ({ ...m, all:gen(m.seed, m.base, m.amp) }));
+    const quicks = [7, 15, 30];
+    const q = ref(7);
+    const daysAgo = n => { const d = new Date(end); d.setDate(end.getDate() - n); return d; };
+    const range = ref([daysAgo(6), new Date(end)]);
+    const setQuick = n => { q.value = n; range.value = [daysAgo(n - 1), new Date(end)]; };
+    // 第 488 条：日期面板左侧快捷项；选中的区间正好等于某个快捷按钮时，按钮同步高亮
+    const onPick = v => { if (!v) return setQuick(7);
+      const n = Math.round((v[1] - v[0]) / 864e5) + 1, toEnd = v[1].toDateString() === end.toDateString();
+      q.value = toEnd && quicks.includes(n) ? n : 0; };
+    Vue.watch(range, onPick);   // 面板快捷项不触发 change，直接盯日期值
+    const monthStart = (y, m) => new Date(y, m, 1);
+    const shortcuts = [
+      { text:'近7天',  value:() => [daysAgo(6),  new Date(end)] },
+      { text:'近15天', value:() => [daysAgo(14), new Date(end)] },
+      { text:'近30天', value:() => [daysAgo(29), new Date(end)] },
+      // 第 655 条：去掉“上月”
+      { text:'近半年',   value:() => [daysAgo(MAXSPAN - 1), new Date(end)] },
+    ];
+    const disabledDate = d => d > end || d < daysAgo(MAXSPAN - 1);
+    const span = computed(() => { const s = idxOf(range.value[0]), e = idxOf(range.value[1]); return { s, e, n:e - s + 1 }; });
+    const rngTxt = computed(() => q.value ? `近 ${q.value} 天` : '所选时间段');
+    const metrics = computed(() => { const { s, e, n } = span.value;
+      return base.map(m => { const cur = m.all.slice(s, e + 1), c = sum(cur), p = sum(m.all.slice(s - n, s)), pct = p ? (c - p) / p * 100 : 0;
+        const dod = cur.map((v,i) => { const pv = m.all[s + i - 1], r = pv ? (v - pv) / pv * 100 : 0;   // 第 515 条：悬浮框逐日环比（较前一天）
+          return { t:(r>=0?'+':'') + r.toFixed(2).replace('.',',') + '%', up:r>=0 }; });
+        return { k:m.k, c:m.c, data:cur, dod, sum:nf(c), pct:(pct>=0?'+':'') + pct.toFixed(2).replace('.',',') + '%', up:pct>=0,
+          tip:`${rngTxt.value}${m.k}单量合计；百分比为较前 ${n} 天的涨跌` }; }); });
+    const dates = computed(() => Array.from({length:span.value.n}, (_,i) => lbOf(span.value.s + i)));
+    const fdOf = i => { const d = new Date(day0); d.setDate(day0.getDate() + i); return `${lbOf(i)}-${d.getFullYear()}`; };
+    const fdates = computed(() => Array.from({length:span.value.n}, (_,i) => fdOf(span.value.s + i)));
+    const prevTxt = computed(() => { const { s, n } = span.value; return `${fdOf(s - n)} ~ ${fdOf(s - 1)}`; });   // 第 654 条：数字浮层“对比”= 上一个同样天数的时间段
+    // 第 508 条：卡片可多选对比，点一下加入、再点一下取消，至少保留一张；按卡片顺序画线
+    const sel = ref([0]), hov = ref(-1);   // 第 533 条：默认选第一张卡（一件代发入库）
+    const toggle = i => { const s = sel.value; sel.value = s.includes(i) ? (s.length > 1 ? s.filter(x => x !== i) : s) : [...s, i].sort((a,b) => a - b); };
+    const curs = computed(() => sel.value.map(i => metrics.value[i]));
+    const cur = computed(() => curs.value[0]);
+    const yMax = computed(() => { const mx = Math.max(1, ...curs.value.flatMap(m => m.data)) * 1.1; const raw = mx / 5, mag = 10 ** Math.floor(Math.log10(raw));
+      const step = [1,1.5,2,2.5,3,4,5,6,8,10].map(x => x * mag).find(x => x >= raw); return step * 5; });   // 第 658 条：刻度档位加密，纵轴顶端更贴近最高点
+    const yTicks = computed(() => [5,4,3,2,1,0].map(i => ({ top: (5-i) * 20, lb: nf(+(yMax.value / 5 * i).toFixed(2)) })));
+    const xs = i => span.value.n > 1 ? i / (span.value.n - 1) * 100 : 50, ys = v => 100 - v / yMax.value * 100;
+    const pathOf = d => d.map((v,i) => `${i?'L':'M'}${xs(i).toFixed(2)},${ys(v).toFixed(2)}`).join(' ') + (span.value.n === 1 ? ' h0.01' : '');
+    const xLabels = computed(() => { const n = span.value.n, st = Math.max(1, Math.ceil(n / 8));   // 最多约 8 个日期，最后一天必显示且不挤
+      return dates.value.map((d,i) => ({d, i})).filter(x => x.i % st === (n - 1) % st); });
+    const hy = ref(0);   // 第 529 条：横向虚线跟随鼠标高度（px）
+    const move = e => { const r = e.currentTarget.getBoundingClientRect(), n = span.value.n; hy.value = Math.max(0, Math.min(r.height, e.clientY - r.top));
+      hov.value = n === 1 ? 0 : Math.max(0, Math.min(n-1, Math.round((e.clientX - r.left) / r.width * (n-1)))); };
+    return { quicks, q, range, setQuick, onPick, disabledDate, shortcuts, metrics, sel, toggle, hov, hy, cur, curs, yTicks, pathOf, xLabels, dates, fdates, prevTxt, xs, ys, move, nf };
+  },  template:`
+  <div>
+    <div class="ch"><h3>单量概览</h3><el-tooltip placement="top" content="WMS 中成功创建且未取消的单据量"><span class="qm" style="margin-left:-4px">?</span></el-tooltip><!-- 第 478 条 -->
+      <div class="tr-rng">
+        <span v-for="n in quicks" :key="n" class="tr-q" :class="{on:q===n}" role="button" @click="setQuick(n)">近{{n}}天</span>
+        <el-date-picker v-model="range" type="daterange" range-separator="to" start-placeholder="开始日期" end-placeholder="结束日期" format="DD-MM-YYYY" :clearable="false" :disabled-date="disabledDate" :shortcuts="shortcuts" @change="onPick" style="width:260px"></el-date-picker>
+      </div>
+    </div>
+    <div class="tr-kpis">
+      <div v-for="(m,i) in metrics" :key="m.k" class="tr-k" :class="{on:sel.includes(i)}" :style="{'--c':m.c}" role="button" @click="toggle(i)">
+        <div class="k">{{m.k}}</div><!-- 第 480 条：去掉卡片右上角 ? -->
+        <div class="v"><el-tooltip placement="top" effect="light" popper-class="tr-vtip" :show-arrow="false" :offset="8">
+          <template #content><div class="r1"><b>{{m.k}}：{{m.sum}}</b></div><div>对比：{{prevTxt}}</div><div>增长：<span :class="m.up?'up':'dn'">{{m.pct}}</span></div></template>
+          <span class="vn">{{m.sum}}</span></el-tooltip></div><!-- 第 654 条：悬浮数字显示对比浮层 -->
+        <div class="c" :class="m.up?'up':'dn'">{{m.pct}}</div><!-- 第 659 条：去掉“环比”两字（原第 510 条加） -->
+      </div>
+    </div>
+    <div class="tr-unit">单量</div>
+    <div class="tr-plot" :style="{'--c':cur.c}">
+      <div class="tr-y"><span v-for="t in yTicks" :key="t.top" :style="{top:t.top+'%'}">{{t.lb}}</span></div>
+      <div class="tr-area" @mousemove="move" @mouseleave="hov=-1">
+        <div v-for="t in yTicks" :key="t.top" class="gl" :class="{b0:t.top===100}" :style="{top:t.top+'%'}"></div>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path v-for="m in curs" :key="m.k" :d="pathOf(m.data)" fill="none" :stroke="m.c" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+        <template v-if="hov>=0">
+          <div class="vl" :style="{left:xs(hov)+'%'}"></div>
+          <div class="hl" :style="{top:hy+'px'}"></div><!-- 第 529 条：十字虚线，去掉折线上的圆点 -->
+          <div class="tp" :style="xs(hov)<50?{left:'calc('+xs(hov)+'% + 12px)'}:{right:'calc('+(100-xs(hov))+'% + 12px)'}"><b>{{fdates[hov]}}</b><div v-for="m in curs" :key="m.k" class="tp-r" :style="{'--c':m.c}"><i></i>{{m.k}}<em>{{nf(m.data[hov])}}</em></div><!-- 第 523、524 条：照截图样式，去掉环比 --></div>
+        </template>
+      </div>
+      <div></div>
+      <div class="tr-x"><span v-for="x in xLabels" :key="x.i" :style="{left:xs(x.i)+'%'}">{{x.d}}</span></div>
+    </div>
+    <div class="tr-lg"><span v-for="m in curs" :key="m.k" :style="{'--c':m.c}"><i></i>{{m.k}}</span></div>
+  </div>`
+});
+app.use(ElementPlus,{locale:ElementPlusLocaleZhCn}).mount('#app');
+</script>
+</body>
+</html>
