@@ -295,7 +295,12 @@
   .hang-pop .hp-r{color:#333;cursor:pointer;}
   .hang-pop .hp-r:last-child{border-bottom:none;}
   .hang-pop .hp-r span:last-child{font-variant-numeric:tabular-nums;}
-  .hang-pop .hp-r:hover{background:#f5f7fa;color:#3363ff;}  /* 第 666 条：去箭头后用 16px 间距，与出库各格一致 */
+  .hang-pop .hp-r:hover{background:#f5f7fa;color:#3363ff;}
+  .hang-emp .hp-h,.hang-emp .hp-r{justify-content:flex-start;gap:12px;}  /* 第 700、701 条：数量列左对齐表头，行末箭头 */
+  .hang-emp .c1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .hang-emp .c2{width:64px;flex:none;text-align:left;font-variant-numeric:tabular-nums;}
+  .hang-emp .go-sp{width:16px;flex:none;}
+  .hang-emp .hp-r:hover .go{color:#3363ff;transform:translateX(3px);}  /* 第 666 条：去箭头后用 16px 间距，与出库各格一致 */
   /* 样式E 悬浮：不换底色，数字变蓝 + 下划线（红色异常数字也变蓝） */
   .sty-e .m:hover,.sty-e .m.bad:hover{background:transparent;}
   .sty-e .m:hover .v{color:var(--pri);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;}
@@ -452,10 +457,11 @@
               <div class="list"><template v-for="x in c.items" :key="x.k">
                 <!-- 第 669 条：管理员悬浮数字看各员工挂起数，点行进对应页面；第 670 条：员工只看自己的 -->
                 <a v-if="c.t==='挂起'" class="m" role="button" @click="goHangAll(x)"><span class="k">{{x.k}}</span>
-                  <el-popover v-if="role==='admin'" placement="bottom-start" :width="340" trigger="hover" popper-class="hang-pop" :show-arrow="false" :offset="6">
+                  <el-popover v-if="role==='admin'" placement="bottom-start" :width="380" trigger="hover" popper-class="hang-pop hang-emp" :show-arrow="false" :offset="6">
                     <template #reference><span class="v">{{hangV(x)}}</span></template>
-                    <div class="hp-h"><span>员工账号</span><span>挂起数量</span></div>
-                    <div class="hp-r" v-for="e in HANG[x.k]" :key="e.a" role="button" @click="goHang(x,e)"><span>{{e.a}}【{{e.r}}】</span><span>{{e.n}}</span></div>
+                    <!-- 第 700 条：数量列与表头左对齐；第 701 条：行末加箭头 -->
+                    <div class="hp-h"><span class="c1">员工账号</span><span class="c2">挂起数量</span><i class="go-sp"></i></div>
+                    <div class="hp-r" v-for="e in HANG[x.k]" :key="e.a" role="button" @click="goHang(x,e)"><span class="c1">{{e.a}}【{{e.r}}】</span><span class="c2">{{e.n}}</span><i class="go"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></i></div>
                   </el-popover>
                   <span v-else class="v">{{hangV(x)}}</span>
                 </a>
