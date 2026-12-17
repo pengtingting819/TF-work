@@ -177,7 +177,11 @@ td.upd span{color:#999}
 .msel input::placeholder{color:var(--placeholder)}
 .tag{background:#f4f4f5;border:1px solid #e9e9eb;color:#606266;font-size:12px;height:24px;line-height:22px;padding:0 8px;border-radius:4px;display:inline-flex;align-items:center;gap:6px;max-width:260px;overflow:hidden;white-space:nowrap}
 .tag b{font-weight:400;color:#909399;cursor:pointer}
-.tag .tx{overflow:hidden;text-overflow:ellipsis}.tag b{flex:none}
+.tag .tx{overflow:hidden;text-overflow:ellipsis}
+.tag.tagn{position:relative;overflow:visible;cursor:default}
+.tagtip{display:none;position:absolute;top:calc(100% + 8px);right:-8px;z-index:40;background:#fff;border:1px solid #e4e7ed;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:8px;flex-direction:column;align-items:flex-start;gap:6px;max-width:360px}
+.tagtip::before{content:'';position:absolute;left:0;right:0;top:-10px;height:10px}
+.tag.tagn:hover .tagtip{display:flex}.tag b{flex:none}
 .tag b:hover{color:var(--primary)}
 .copts{top:calc(100% + 6px);padding:8px 0;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:300px;cursor:default}
 .copt{display:flex;align-items:center;gap:12px;height:36px;padding:0 20px;font-size:14px;color:#333;cursor:pointer;white-space:nowrap}
@@ -373,6 +377,8 @@ const usedWhs=()=>{const L=S.label;if(!L||!L.chanId)return [];
   if(L.mode==='badd'){const rs=(L.bch||[]).map(chanById).filter(Boolean);return rs.length?WHS.filter(w=>rs.every(r=>!freeWhsOf(r).includes(w))):[];}
   if(L.mode==='batch'){const u=new Set();[...new Set(L.keys.map(k=>k.split('|')[0]))].forEach(c=>{const r=chanById(c);if(r)r.items.forEach((it,j)=>{if(!L.keys.includes(c+'|'+j))itWhs(it).forEach(w=>u.add(w));});});return WHS.filter(w=>u.has(w));}const r=chanById(L.chanId);if(!r)return [];
   const f=freeWhsOf(r,L.mode==='one'?L.idx:-1);return WHS.filter(w=>!f.includes(w));};
+/* 多选框“+ N”：鼠标悬浮显示其余已选项 */
+const moreTag=a=>a.length?`<span class="tag tagn">+ ${a.length}<span class="tagtip">${a.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span></span>`:'';
 const whsText=it=>{const a=itWhs(it);return a.length===WHS.length?'全部仓库':a.join('、');};
 const defCfg=()=>({scope:'全部客户',custs:[],whs:[...WHS],size:'100mm*150mm',font:'9pt',wrap:false,goods:[],remark:[]});
 const CUSTS=['ly客户1_oms【TWS001】','安捷危化品物流有限公司【TWS00V】','潮玩部落(殷皇子大马路店)【TWS00Y】','潮玩部落(澳门威尼斯人店)【TWS00Z】','潮玩部落(澳门伦敦人店)【TWS012】','潮玩部落(皇子商业大厦店)【TWS013】','深圳华润电子科技有限公司【TWSS01D】','广州云仓供应链有限公司【TWS015】','Loja Brasil Imports【TWS018】','义乌小商品跨境专营店【TWS021】'];
@@ -619,8 +625,9 @@ function renderListOMS(){
   const chans=['全部物流渠道',...new Set(DATA[S.platform].map(r=>r.name))];
   const ib=(icon,tip,act,id)=>`<span class="ib" data-act="${act}" data-id="${id}" aria-label="${tip}">${icon}<i class="tip">${tip}</i></span>`;
   /* 同一物流渠道按仓库拆成多条面单：渠道编号、渠道、揽收方式、勾选框合并 */
-  const body=list.flatMap(r=>r.items.map((it,i)=>{
-    const ed=S.editing===r.id, on=S.sel.has(r.id), n=r.items.length;
+  const wq=S.q.wh||'全部仓库', its=r=>r.items.map((it,i)=>[it,i]).filter(([it])=>wq==='全部仓库'||itWhs(it).includes(wq));   /* 仓库筛选 */
+  const body=list.flatMap(r=>its(r).map(([it,i],k,arr)=>{
+    const ed=S.editing===r.id, on=S.sel.has(r.id), n=arr.length;
     const acts=S.mode==='row'
       ?(ed?[['保存','save'],['取消','cancelEdit'],['面单设置','omsItemEdit'],['添加仓库','omsAdd']]:[['编辑','edit'],['面单设置','omsItemEdit'],['添加仓库','omsAdd']])
       :S.mode==='dialog'?[['编辑','dlgOne'],['面单设置','omsItemEdit'],['添加仓库','omsAdd']]
@@ -630,8 +637,8 @@ function renderListOMS(){
     const ops=(over?acts.slice(0,1):acts).map(lk).join('')+(over
       ?`<span class="more hv">更多${ICON.arr}<div class="more-pop">${acts.slice(1).map(lk).join('')}</div></span>`:'');
     const sp=n>1?` rowspan="${n}"`:'', mg=s=>n>1?s.replace(/^<td( class="([^"]*)")?/,(m,a,c)=>`<td${sp} class="mg ${c||''}"`):s;
-    return `<tr>${i?'':mg(`<td><span class="ck ${on?'on':''}" data-act="ck" data-id="${r.id}">${on?ICON.check:''}</span></td>`)
-      +mg(`<td>${esc(r.code)}</td>`)+mg(`<td title="${esc(r.name)}">${esc(r.name)}</td>`)}<td title="${esc(whsText(it))}">${esc(whsText(it))}</td><td>${it.type}</td>${i?'':mg(pickHtml(r))}
+    return `<tr>${k?'':mg(`<td><span class="ck ${on?'on':''}" data-act="ck" data-id="${r.id}">${on?ICON.check:''}</span></td>`)
+      +mg(`<td>${esc(r.code)}</td>`)+mg(`<td title="${esc(r.name)}">${esc(r.name)}</td>`)}<td title="${esc(whsText(it))}">${esc(whsText(it))}</td><td>${it.type}</td>${k?'':mg(pickHtml(r))}
             <td class="ov"><div class="ops">${ops}</div></td></tr>`;
   })).join('');
   $('#view').innerHTML=`<div class="page">
@@ -643,12 +650,13 @@ function renderListOMS(){
     <div class="main">
       <div class="card filter">
         ${selBox('channel',S.channel,chans)}
+        ${selBox('whF',S.whF||'全部仓库',['全部仓库',...WHS])}
         <button class="btn pri" data-act="query">查询</button>
         <button class="btn" data-act="reset">重置</button>
       </div>
       <div class="card list">
         <div class="bar">
-          <span class="selcnt">已选：${DATA[S.platform].filter(r=>S.sel.has(r.id)).reduce((s,r)=>s+r.items.length,0)}</span><button class="btn" data-act="labelBatch">面单设置</button><button class="btn" data-act="bAdd">添加仓库</button>
+          <span class="selcnt">已选：${DATA[S.platform].filter(r=>S.sel.has(r.id)).reduce((s,r)=>s+r.items.length,0)}</span><button class="btn" data-act="labelBatch">面单设置</button>
           ${S.mode==='dialog'?`<button class="btn new" data-act="dlgBatch">揽收方式${B(2)}</button>`:''}
           <span class="ref" data-act="refresh">${ICON.refresh}</span>
         </div>
@@ -660,7 +668,7 @@ function renderListOMS(){
             <th class="new">操作${B(1)}</th></tr></thead>
           <tbody>${body||`<tr><td colspan="7" style="text-align:center;color:#999;height:120px">暂无数据</td></tr>`}</tbody>
         </table></div>
-        <div class="pager">共 ${list.reduce((s,r)=>s+r.items.length,0)} 条
+        <div class="pager">共 ${list.reduce((s,r)=>s+its(r).length,0)} 条
           <span class="ps">50条/页 <span style="color:#aaa">${ICON.arr}</span></span>
           <span class="pg">${ICON.left}</span><span class="pg on">1</span><span class="pg">${ICON.right}</span>
           前往 <input class="jump" id="jump" value="1" aria-label="页码"> 页</div>
@@ -729,7 +737,7 @@ const chanById=id=>{const p=curPf();return p&&DATA[p].find(r=>r.id===id);};
 const chanRow=()=>chanById(S.label&&S.label.chanId||S.chan&&S.chan.id);
 const chanLab=r=>r.code?`${r.name}【${r.code}】`:r.name;
 const chanByLab=l=>{const p=curPf();return p&&DATA[p].find(r=>chanLab(r)===l);};
-const CF0=(ch='全部物流渠道')=>({chan:ch,cust:'全部客户',type:'全部面单',pick:'全部揽收方式',kw:''});
+const CF0=(ch='全部物流渠道')=>({chan:ch,cust:'全部客户',wh:'全部仓库',type:'全部面单',pick:'全部揽收方式',kw:''});
 function cfChanOpts(){
   const k=(S.cf.chkw||'').trim().toLowerCase();
   const o=['全部物流渠道',...new Set(DATA[S.chan.platform].map(r=>r.name))].filter(c=>!k||c.toLowerCase().includes(k));
@@ -764,7 +772,7 @@ function renderChan(){
   if(nc&&S.chan.platform==='__MO') COLS.forEach(c=>{if(c[0]==='面单类型'||c[0]==='揽收方式')c[1]='';});   /* OMS 手工单：两列平分 */
   {let mi=-1,mv=0;COLS.forEach((c,i)=>{const v=parseFloat(c[1]);if(c[1].endsWith('%')&&v>mv){mv=v;mi=i;}});if(mi>=0)COLS[mi][1]='';}  /* 最宽数据列自适应，操作列固定 148px 贴右 */
   const shown=chans.filter(r=>q.chan==='全部物流渠道'||r.name===q.chan).flatMap(r=>r.items.map((it,i)=>[r,it,i]))
-    .filter(([,it])=>(q.cust==='全部客户'||it.cust===q.cust)&&(q.type==='全部面单'||it.type===q.type)&&(q.pick==='全部揽收方式'||it.pick===q.pick));
+    .filter(([,it])=>(!q.wh||q.wh==='全部仓库'||itWhs(it).includes(q.wh))&&(q.cust==='全部客户'||it.cust===q.cust)&&(q.type==='全部面单'||it.type===q.type)&&(q.pick==='全部揽收方式'||it.pick===q.pick));
   const vk=shown.map(([r,,i])=>r.id+'|'+i), nSel=nc&&S.isel?vk.filter(k=>S.isel.has(k)).length:0, allOn=nSel&&nSel===vk.length, halfOn=nSel&&!allOn;
   const body=shown.map(([r,it,i],n)=>{
     const key=r.id+'|'+i, ed=S.itemEd===key;
@@ -797,13 +805,14 @@ function renderChan(){
     <div class="card filter new">${B(7)}
       ${nc?'':comb('cfcust','cfKw','客户',S.cf.cust,'全部客户',cfCustOpts)}
       ${tp?'':comb('cfchan','cfChKw','物流渠道',S.cf.chan,'全部物流渠道',cfChanOpts)}
+      ${selBox('cfwh',S.cf.wh||'全部仓库',['全部仓库',...WHS])}
       ${selBox('cftype',S.cf.type,['全部面单','原始面单','原始面单+附加信息'])}
       <button class="btn pri" data-act="cfQuery">查询</button>
       <button class="btn" data-act="cfReset">重置</button>
     </div>
     <div class="card list chanlist new">${B(2)}
       <div class="bar">
-        ${nc?`${ckc?`<span class="selcnt">已选：${S.isel?[...S.isel].length:0}</span>`:''}<button class="btn" data-act="itemBatch">面单设置</button><button class="btn" data-act="bAdd">添加仓库</button><button class="btn" data-act="itemStatus" data-v="已启用">启用</button><button class="btn" data-act="itemStatus" data-v="已停用">停用</button>`:`<button class="btn pri new" data-act="itemAdd">新增${B(3)}</button>`}
+        ${nc?`${ckc?`<span class="selcnt">已选：${S.isel?[...S.isel].length:0}</span>`:''}<button class="btn" data-act="itemBatch">面单设置</button><button class="btn" data-act="itemStatus" data-v="已启用">启用</button><button class="btn" data-act="itemStatus" data-v="已停用">停用</button>`:`<button class="btn pri new" data-act="itemAdd">新增${B(3)}</button>`}
         <span class="ref" data-act="refresh">${ICON.refresh}</span>
       </div>
       <div class="tbl-wrap"><table>
@@ -857,7 +866,7 @@ function renderLabel(){
           const full=x=>L.mode==='badd'&&!freeWhsOf(x).length, all=DATA[L.platform].filter(x=>!full(x)), sel=L.bch||[], on=all.length&&sel.length===all.length, cn=isTP()?'第三方平台':'物流渠道';
           return `<div class="scope"><div class="lab">${cn}<span class="req">*</span></div>
           <div class="msel chsel ${S.open==='bch'?'focus':''}" data-act="bchOpen">
-            ${on?`<span class="tag">全部${cn}</span>`:sel.slice(0,1).map(id=>{const t=chanLab(chanById(id));return `<span class="tag" title="${esc(t)}"><span class="tx">${esc(t)}</span><b data-act="bchrm" data-val="${id}">×</b></span>`;}).join('')+(sel.length>1?`<span class="tag">+ ${sel.length-1}</span>`:'')}
+            ${on?`<span class="tag">全部${cn}</span>`:sel.slice(0,1).map(id=>{const t=chanLab(chanById(id));return `<span class="tag" title="${esc(t)}"><span class="tx">${esc(t)}</span><b data-act="bchrm" data-val="${id}">×</b></span>`;}).join('')+moreTag(sel.slice(1).map(id=>chanLab(chanById(id))))}
             ${sel.length?'':`<span style="color:var(--placeholder);font-size:13px;padding:0 4px;line-height:26px">请选择${cn}</span>`}
             <span class="arr">${ICON.arr}</span>
             ${S.open==='bch'?`<div class="opts copts">
@@ -874,7 +883,7 @@ function renderLabel(){
           <div class="box-h">基础配置</div>
           ${`<div class="lab">仓库<span class="req">*</span></div>
           <div class="msel whsel ${S.open==='wh'?'focus':''}" data-act="whOpen">
-            ${whAll?`<span class="tag">全部仓库</span>`:c.whs.slice(0,1).map(t=>`<span class="tag">${esc(t)}<b data-act="whrm" data-val="${esc(t)}">×</b></span>`).join('')+(c.whs.length>1?`<span class="tag">+ ${c.whs.length-1}</span>`:'')}
+            ${whAll?`<span class="tag">全部仓库</span>`:c.whs.slice(0,1).map(t=>`<span class="tag">${esc(t)}<b data-act="whrm" data-val="${esc(t)}">×</b></span>`).join('')+moreTag(c.whs.slice(1))}
             ${c.whs.length?'':'<span style="color:var(--placeholder);font-size:13px;padding:0 4px;line-height:26px">请选择仓库</span>'}
             <span class="arr">${ICON.arr}</span>
             ${S.open==='wh'?`<div class="opts copts">
@@ -962,7 +971,7 @@ document.addEventListener('click',e=>{
       const k=el.dataset.key,v=el.dataset.val;
       if(k==='status')S.status=v; else if(k==='channel')S.channel=v; else if(k==='rowpick')S.editPick=v; else if(k==='itempick')S.itemPick=v;
       else if(k==='cfcust'){S.cf.cust=v;S.cf.kw='';} else if(k==='cfchan'){S.cf.chan=v;S.cf.chkw='';} else if(k==='lchan'){const r=chanByLab(v);if(r){Object.assign(S.label,{chanId:r.id,ids:[r.id],chans:[r.id],title:r.name});pruneCusts();const u=usedWhs();S.label.cfg.whs=S.label.cfg.whs.filter(w=>!u.includes(w));}}
-      else if(k==='cftype')S.cf.type=v; else if(k==='cfpick')S.cf.pick=v; else if(k==='font')S.label.cfg.font=v;
+      else if(k==='cftype')S.cf.type=v; else if(k==='cfwh')S.cf.wh=v; else if(k==='whF')S.whF=v; else if(k==='cfpick')S.cf.pick=v; else if(k==='font')S.label.cfg.font=v;
       else if(k.startsWith('ip_')){const [c,i]=k.slice(3).split('|'),it=chanById(c).items[+i];if(it.pick!==v){it.pick=v;toast('操作成功');}}
       else if(k.startsWith('cp_')){const rr=DATA[S.platform].find(x=>x.id===k.slice(3));if(rr.pick!==v){rr.pick=v;touch(rr);toast('操作成功');}S.editing=null;}
       S.open=null;break;}
@@ -981,9 +990,9 @@ document.addEventListener('click',e=>{
     case 'dlgVal': S.dlg.val=el.dataset.v;break;
     case 'dlgClose': S.dlg=null;break;
     case 'dlgOk': DATA[S.platform].forEach(r=>{if(S.dlg.ids.includes(r.id)){r.pick=S.dlg.val;touch(r);}});if(S.dlg.ids.length>1)S.sel.clear();S.dlg=null;toast('操作成功');break;
-    case 'query': S.q={status:S.status,channel:S.channel};S.sel.clear();break;
-    case 'reset': S.status='全部状态';S.channel='全部物流渠道';S.q={status:S.status,channel:S.channel};S.sel.clear();break;
-    case 'pf': S.platform=el.dataset.p;S.sel.clear();S.editing=null;S.status='全部状态';S.channel='全部物流渠道';S.q={status:S.status,channel:S.channel};break;
+    case 'query': S.q={status:S.status,channel:S.channel,wh:S.whF||'全部仓库'};S.sel.clear();break;
+    case 'reset': S.status='全部状态';S.channel='全部物流渠道';S.whF='全部仓库';S.q={status:S.status,channel:S.channel};S.sel.clear();break;
+    case 'pf': S.platform=el.dataset.p;S.sel.clear();S.editing=null;S.status='全部状态';S.channel='全部物流渠道';S.whF='全部仓库';S.q={status:S.status,channel:S.channel};break;
     case 'side': S.sideMini=!S.sideMini;break;
     case 'ck': S.sel.has(id)?S.sel.delete(id):S.sel.add(id);break;
     case 'ckAll':{const ids=rows().map(r=>r.id);const all=ids.every(i=>S.sel.has(i));ids.forEach(i=>all?S.sel.delete(i):S.sel.add(i));break;}
