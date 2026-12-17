@@ -221,6 +221,7 @@ tr:hover .cell-sel.ghost .arr,.cell-sel.ghost.focus .arr{visibility:visible}
 .sw i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
 .sw.on{background:var(--primary)}
 .sw.on i{left:18px}
+.lk.dis{color:#c0c4cc;cursor:not-allowed}
 .subs{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px 14px;padding-left:8px;border-left:2px solid #ffccc7}
 .subs span{padding:4px 8px;border-radius:4px;cursor:pointer;color:#555;font-size:12px}
 .subs span:hover{background:#fafafa}
@@ -463,6 +464,16 @@ function dlgHtml(){
     <div class="dlg-f"><button class="btn" data-act="dlgClose">取消</button><button class="btn pri" data-act="dlgOk">确定</button></div>
   </div></div>`;
 }
+/* 删除面单配置：二次确认（MessageBox 样式） */
+const cfmRow=()=>S.cfm.oms?DATA[S.platform].find(r=>String(r.id)===String(S.cfm.c)):chanById(S.cfm.c);
+function cfmHtml(){const r=cfmRow(),it=r&&r.items[S.cfm.i];if(!it)return '';
+  return `<div class="mask" data-act="noop" style="align-items:center;padding-top:0"><div class="dlg" style="width:480px">
+    <div class="dlg-h" style="border-bottom:0;height:auto;padding:20px 20px 0;font-size:18px;font-weight:600;color:#303133">删除<span class="x" data-act="cfmClose" style="font-size:18px;color:#909399">×</span></div>
+    <div class="dlg-b" style="display:flex;gap:12px;align-items:center;font-size:14px;color:#303133;line-height:22px;padding:24px 20px 28px"><span style="flex:none;display:inline-flex;width:20px;height:20px">${ICON.warn.replace('width="14" height="14"','width="20" height="20"')}</span><span>确认删除该面单配置？</span></div>
+    <div class="dlg-f" style="padding:0 20px 20px"><button class="btn" data-act="cfmClose">取消</button><button class="btn pri" data-act="cfmOk">确定</button></div>
+  </div></div>`;}
+/* 渠道启用/停用开关（按渠道合并展示） */
+const chSw=r=>r.status==='已停用'?'已停用':'已启用';   /* 状态只显示文字，启停用按钮栏批量【启用】【停用】 */
 function modesHtml(){
   const cur=MODES.find(m=>m[0]===S.mode);
   const seg=S.mode==='segment', sc=SEGS.find(s=>s[0]===S.segStyle);
@@ -555,8 +566,8 @@ DATA.__MO[0].items=[{cust:'',type:'原始面单',pick:'上门揽件',cfg:defCfg(
   {cust:'',type:'原始面单+附加信息',pick:r.items[0].pick,cfg:{...defCfg(),font:'10pt',goods:['SKU编号','商品数量'],remark:['买家备注'],whs:['圣保罗一号仓','圣保罗二号仓']}},
   {cust:'',type:'原始面单',pick:r.items[0].pick,cfg:{...defCfg(),whs:['里约热内卢仓','库里蒂巴仓','贝洛奥里藏特仓']}}];}
 /* 示例：部分面单已停用 */
-{const f=(p,i,j)=>{const r=DATA[p][i];if(r&&r.items[j])r.items[j].status='已停用';};
- f('Shopee',1,2);f('Shopee',3,0);f('Shopee',7,0);f('TikTok',2,0);f('__3P',2,0);}
+{const f=(p,i)=>{const r=DATA[p][i];if(r)r.status='已停用';};   /* 启停按渠道 */
+ ['Shopee','TikTok','__3P'].forEach(p=>DATA[p].forEach(r=>{r.status='已启用';}));f('Shopee',3);f('Shopee',7);f('TikTok',2);f('__3P',2);}
 /* OMS 示例：各渠道仓库不同；97004、90012 同一渠道按仓库拆成多条 */
 {const WC=[['圣保罗二号仓','里约热内卢仓'],null,['圣保罗一号仓'],['库里蒂巴仓','贝洛奥里藏特仓'],['里约热内卢仓'],['圣保罗一号仓','圣保罗二号仓','贝洛奥里藏特仓'],['贝洛奥里藏特仓']];
  let n=0;['Shopee','TikTok'].forEach(p=>ODATA[p].forEach(r=>{const w=WC[n++%WC.length];if(w)r.items[0].cfg.whs=[...w];}));
@@ -632,6 +643,7 @@ function renderListOMS(){
       ?(ed?[['保存','save'],['取消','cancelEdit'],['面单设置','omsItemEdit'],['添加仓库','omsAdd']]:[['编辑','edit'],['面单设置','omsItemEdit'],['添加仓库','omsAdd']])
       :S.mode==='dialog'?[['编辑','dlgOne'],['面单设置','omsItemEdit'],['添加仓库','omsAdd']]
       :[['面单设置','omsItemEdit'],['添加仓库','omsAdd']];
+    if(r.items.length>1)acts.push(['删除','omsDel']);   /* 多条仓库面单时才显示删除，放最后 */
     const lk=([t,a])=>`<span class="lk" data-act="${a}" data-id="${r.id}" data-i="${i}">${t}</span>`;
     const over=acts.length>2;
     const ops=(over?acts.slice(0,1):acts).map(lk).join('')+(over
@@ -771,13 +783,15 @@ function renderChan(){
   COLS.splice(COLS.length-1,0,['状态','100px']);   /* 状态列在操作前 */
   if(nc&&S.chan.platform==='__MO') COLS.forEach(c=>{if(c[0]==='面单类型'||c[0]==='揽收方式')c[1]='';});   /* OMS 手工单：两列平分 */
   {let mi=-1,mv=0;COLS.forEach((c,i)=>{const v=parseFloat(c[1]);if(c[1].endsWith('%')&&v>mv){mv=v;mi=i;}});if(mi>=0)COLS[mi][1]='';}  /* 最宽数据列自适应，操作列固定 148px 贴右 */
+  if(!tp){const W={'物流渠道编号':'10%','物流渠道':'27%','仓库':'','面单类型':'13%','状态':'7%'};COLS.forEach(c=>{if(c[0] in W)c[1]=W[c[0]];});}   /* 物流面单：列宽按内容长度比例分配，仓库列自适应 */
   const shown=chans.filter(r=>q.chan==='全部物流渠道'||r.name===q.chan).flatMap(r=>r.items.map((it,i)=>[r,it,i]))
     .filter(([,it])=>(!q.wh||q.wh==='全部仓库'||itWhs(it).includes(q.wh))&&(q.cust==='全部客户'||it.cust===q.cust)&&(q.type==='全部面单'||it.type===q.type)&&(q.pick==='全部揽收方式'||it.pick===q.pick));
   const vk=shown.map(([r,,i])=>r.id+'|'+i), nSel=nc&&S.isel?vk.filter(k=>S.isel.has(k)).length:0, allOn=nSel&&nSel===vk.length, halfOn=nSel&&!allOn;
   const body=shown.map(([r,it,i],n)=>{
     const key=r.id+'|'+i, ed=S.itemEd===key;
-    const acts=[['面单设置','itemEdit'],['添加仓库','itemAdd'],[(it.status||'已启用')==='已启用'?'停用':'启用','itemFlip']];   /* 超过 2 个：第二个为【更多】，悬浮展开 */
-    const lk=([t,a])=>`<span class="lk" data-act="${a}" data-c="${r.id}" data-i="${i}">${t}</span>`;
+    const one=r.items.length<2;   /* 渠道只剩一条面单时不能删除 */
+    const acts=[['面单设置','itemEdit'],['添加仓库','itemAdd'],...(one?[]:[['删除','itemDel']])];   /* 只剩一条时不显示删除 */   /* 超过 2 个：第二个为【更多】，悬浮展开；删除放最后 */
+    const lk=([t,a,dis])=>`<span class="lk${dis?' dis':''}" data-act="${a}" data-c="${r.id}" data-i="${i}"${dis?' title="至少保留一条面单配置"':''}>${t}</span>`;
     const over=acts.length>2;
     const ops=(over?acts.slice(0,1):acts).map(lk).join('')+(over
       ?`<span class="more hv">更多${ICON.arr}<div class="more-pop">${acts.slice(1).map(lk).join('')}</div></span>`:'');
@@ -790,7 +804,7 @@ function renderChan(){
     return `<tr>${ckTd}${o3&&!g0?`<td${gsp}>${esc(r.name)}</td>`:''}${tp?'':(()=>{   /* 同一物流渠道的多条仓库面单：渠道编号、渠道两列合并展示 */
       if(n>0&&shown[n-1][0]===r) return '';
       let k=n+1;while(k<shown.length&&shown[k][0]===r)k++;const rs=k-n,sp=rs>1?` rowspan="${rs}" class="mg"`:'';
-      return `<td${sp}>${esc(r.code)}</td><td${sp} title="${esc(r.name)}">${esc(r.name)}</td>`;})()}${nc?'':`<td title="${esc(it.cust)}">${esc(it.cust)}</td>`}<td title="${esc(whsText(it))}">${esc(whsText(it))}</td><td>${it.type}</td><td>${it.status||'已启用'}</td>
+      return `<td${sp}>${esc(r.code)}</td><td${sp} title="${esc(r.name)}">${esc(r.name)}</td>`;})()}${nc?'':`<td title="${esc(it.cust)}">${esc(it.cust)}</td>`}<td title="${esc(whsText(it))}">${esc(whsText(it))}</td><td>${it.type}</td>${mo||!g0?`<td${mo?'':gsp}>${chSw(r)}</td>`:''}
 
     <td class="ov"><div class="ops ${n===0?'new':''}">${ops}${n===0?B(6):''}</div></td></tr>`;}).join('');
   const cur=side&&chanById(S.chan.id);
@@ -933,7 +947,7 @@ function render(){
   else if(S.tab==='chan'){useCtx('pl');S.chan?(S.label?renderLabel():renderChan()):renderList();}
   else if(sys==='WMS') $('#view').innerHTML='<div class="lp"><div class="card" style="padding:80px 20px;text-align:center;color:#999;font-size:14px">请从「物流 › 面单管理」进入物流面单、第三方面单或手工单面单</div></div>';
   else renderList();
-  $('#dlgHost').innerHTML=S.dlg?dlgHtml():'';
+  $('#dlgHost').innerHTML=S.dlg?dlgHtml():S.cfm?cfmHtml():'';
   $('#modes').innerHTML=modesHtml(); $('#modes').hidden=true;
   $('#notesWMS').hidden=sys!=='WMS'; $('#notesOMS').hidden=sys!=='OMS';
   document.querySelectorAll('#sysSw span').forEach(b=>b.classList.toggle('on',b.dataset.v===sys));
@@ -1015,9 +1029,13 @@ document.addEventListener('click',e=>{
     case 'closeMo': useCtx('mo');S.chan=null;S.label=null;S.itemEd=null;S.cf=null;S.cq=null;S.moOpen=false;if(S.tab==='mo')S.tab='list';S.open=null;break;
     case 'manualLabel': if(!S.moOpen){useCtx('mo');const r=DATA.__MO[0];S.chan={platform:'__MO',id:r.id};S.label=null;S.itemEd=null;S.cf=CF0(r.name);S.cq=CF0(r.name);S.moOpen=true;} S.tab='mo';S.open=null;break;
     case 'tpPf': useCtx('tp');tpGo(el.dataset.p);S.isel=null;break;
-    case 'itemFlip':{const it=chanById(el.dataset.c).items[+el.dataset.i];it.status=(it.status||'已启用')==='已启用'?'已停用':'已启用';toast('操作成功');break;}
+    case 'chFlip':{const r=chanById(el.dataset.c);r.status=r.status==='已停用'?'已启用':'已停用';toast('操作成功');break;}
+    case 'itemDel': S.cfm={c:el.dataset.c,i:+el.dataset.i};S.open=null;break;
+    case 'cfmClose': S.cfm=null;break;
+    case 'omsDel': S.cfm={oms:true,c:el.dataset.id,i:+el.dataset.i};S.open=null;break;
+    case 'cfmOk':{const r=cfmRow();if(r.items.length>1)r.items.splice(S.cfm.i,1);S.cfm=null;S.isel=null;toast('操作成功');break;}
     case 'itemStatus':{const ks=S.isel?[...S.isel]:[];if(!ks.length){toast('请先选择数据','warn');return;}
-      ks.forEach(k=>{const [c,i]=k.split('|');chanById(c).items[+i].status=el.dataset.v;});S.isel=null;toast('操作成功');break;}
+      [...new Set(ks.map(k=>k.split('|')[0]))].forEach(c=>{chanById(c).status=el.dataset.v;});   /* 启停按整个渠道 */S.isel=null;toast('操作成功');break;}
     case 'ick':{S.isel=S.isel||new Set();const ks=el.dataset.k.split(','),on=ks.every(k=>S.isel.has(k));ks.forEach(k=>on?S.isel.delete(k):S.isel.add(k));break;}
     case 'ickAll':{S.isel=S.isel||new Set();const ks=[...document.querySelectorAll('[data-act="ick"]')].flatMap(x=>x.dataset.k.split(','));const all=ks.length&&ks.every(k=>S.isel.has(k));ks.forEach(k=>all?S.isel.delete(k):S.isel.add(k));break;}
     case 'itemBatch':{const ks=S.isel?[...S.isel]:[];if(!ks.length){toast('请先选择数据','warn');return;}
