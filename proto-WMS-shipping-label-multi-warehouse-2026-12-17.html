@@ -661,8 +661,8 @@ function renderListOMS(){
     </div>
     <div class="main">
       <div class="card filter">
-        ${selBox('channel',S.channel,chans)}
         ${selBox('whF',S.whF||'全部仓库',['全部仓库',...WHS])}
+        ${selBox('channel',S.channel,chans)}
         <button class="btn pri" data-act="query">查询</button>
         <button class="btn" data-act="reset">重置</button>
       </div>
@@ -817,9 +817,9 @@ function renderChan(){
       ${sideItems}
     </div><div class="main lp tpm">`:`<div class="lp">`)+`
     <div class="card filter new">${B(7)}
+      ${selBox('cfwh',S.cf.wh||'全部仓库',['全部仓库',...WHS])}
       ${nc?'':comb('cfcust','cfKw','客户',S.cf.cust,'全部客户',cfCustOpts)}
       ${tp?'':comb('cfchan','cfChKw','物流渠道',S.cf.chan,'全部物流渠道',cfChanOpts)}
-      ${selBox('cfwh',S.cf.wh||'全部仓库',['全部仓库',...WHS])}
       ${selBox('cftype',S.cf.type,['全部面单','原始面单','原始面单+附加信息'])}
       <button class="btn pri" data-act="cfQuery">查询</button>
       <button class="btn" data-act="cfReset">重置</button>
